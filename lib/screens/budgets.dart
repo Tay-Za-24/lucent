@@ -78,7 +78,7 @@ class BudgetsScreen extends StatelessWidget {
               month: s.currentMonth,
               amount: lines[i].limit,
               own: s.ownThisMonth.contains(lines[i].category.id),
-              defaultUsual: true,
+              defaultUsual: !s.ownThisMonth.contains(lines[i].category.id),
             ),
           ),
         ],

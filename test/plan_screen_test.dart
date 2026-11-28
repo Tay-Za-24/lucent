@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:lucent/data/goal.dart';
 import 'package:lucent/data/models.dart';
+import 'package:lucent/screens/plan.dart';
 
 import 'helpers.dart';
 
@@ -90,6 +91,31 @@ void main() {
     }
     expect(find.text(monthName(DateTime(cur.year, cur.month + 12))), findsOneWidget);
     expect(btn('Next month').onPressed, isNull);
+  });
+
+  test('clampPlanMonth keeps the month within the planning range', () {
+    final cur = DateTime(2026, 11);
+    expect(clampPlanMonth(DateTime(2026, 9), cur), cur);
+    expect(clampPlanMonth(DateTime(2028, 3), cur), DateTime(2027, 11));
+    expect(clampPlanMonth(DateTime(2027, 2), cur), DateTime(2027, 2));
+    expect(clampPlanMonth(cur, cur), cur);
+  });
+
+  testWidgets('saving an unchanged usual amount keeps it usual', (tester) async {
+    final store = await openApp(tester);
+    await onboard(tester);
+    final food = store.categories.firstWhere((c) => c.name == 'Food');
+    await tester.runAsync(() => store.setBase(food.id, 5000));
+    await tester.pumpAndSettle();
+    await openPlan(tester);
+
+    Finder tag(String t) =>
+        find.descendant(of: find.widgetWithText(ListTile, 'Food'), matching: find.text(t));
+    expect(tag('usual'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Food'));
+    await tapAndSettle(tester, find.text('Save'));
+    expect(tag('usual'), findsOneWidget);
+    expect(tag('this month'), findsNothing);
   });
 
   testWidgets('percent goal without income', (tester) async {

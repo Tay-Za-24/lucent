@@ -50,7 +50,7 @@ void main() {
       'archived': 0,
       'created_at': 1,
     });
-    for (final e in {-2: 1000, 0: 2000, 3: 3000}.entries) {
+    for (final e in {-2: 1000, 0: 2000, 1: null, 3: 3000}.entries) {
       await v2.insert('budgets', {
         'id': 'b${e.key}',
         'category_id': 'c1',
@@ -65,7 +65,8 @@ void main() {
     expect(await lim(-2), 1000);
     expect(await lim(-1), 1000);
     expect(await lim(0), 2000);
-    expect(await lim(2), 2000);
+    expect(await lim(1), isNull);
+    expect(await lim(2), isNull);
     expect(await lim(3), 3000);
     expect(await lim(5), 3000);
     final past = await s.pastMonths();
@@ -119,12 +120,32 @@ void main() {
     await store.setBase(c1, 7000, from: m(4));
     expect((await row(c1, 3)).amount, 5000);
     expect((await row(c1, 4)).amount, 7000);
-    final later = await store.laterBaseChange(c1, m(0));
-    expect(later?.month, m(4));
-    expect(later?.amount, 7000);
+    final later = await store.laterBaseChanges(c1, m(0));
+    expect(later.map((x) => (x.month, x.amount)), [(m(4), 7000)]);
     await store.setBase(c1, 4800);
     expect((await row(c1, 4)).amount, 4800);
-    expect(await store.laterBaseChange(c1, m(0)), isNull);
+    expect(await store.laterBaseChanges(c1, m(0)), isEmpty);
+  });
+
+  test('every later usual change is listed, and replaced together', () async {
+    final c1 = await expenseCat();
+    await store.setBase(c1, 5000);
+    await store.setBase(c1, 7000, from: m(4));
+    await store.setBase(c1, 8000, from: m(7));
+    final later = await store.laterBaseChanges(c1, m(0));
+    expect(later.map((x) => (x.month, x.amount)), [(m(4), 7000), (m(7), 8000)]);
+    await store.setBase(c1, 4800);
+    expect(await store.laterBaseChanges(c1, m(0)), isEmpty);
+    expect((await row(c1, 7)).amount, 4800);
+  });
+
+  test('clearing the usual amount', () async {
+    final c1 = await expenseCat();
+    await store.setBase(c1, 5000);
+    await store.setBase(c1, null);
+    expect(store.limits.containsKey(c1), isFalse);
+    expect(store.bases[c1], isNull);
+    expect((await row(c1, 3)).amount, isNull);
   });
 
   test('base change clears own amount at its month', () async {

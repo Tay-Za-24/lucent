@@ -363,17 +363,19 @@ class AppStore extends ChangeNotifier {
   Future<int?> baseAmount(String categoryId, DateTime month) async =>
       (await _resolve(monthKey(month))).bases[categoryId];
 
-  /// The next change of the usual amount after [from], or null.
-  Future<({DateTime month, int? amount})?> laterBaseChange(String categoryId, DateTime from) async {
+  /// Every change of the usual amount after [from], oldest first.
+  Future<List<({DateTime month, int? amount})>> laterBaseChanges(
+      String categoryId, DateTime from) async {
     final rows = await _db.query(
       'budgets',
       where: "category_id = ? AND scope = 'base' AND month > ?",
       whereArgs: [categoryId, monthKey(from)],
       orderBy: 'month',
-      limit: 1,
     );
-    if (rows.isEmpty) return null;
-    return (month: _parseMonthKey(rows.first['month'] as String), amount: rows.first['amount'] as int?);
+    return [
+      for (final r in rows)
+        (month: _parseMonthKey(r['month'] as String), amount: r['amount'] as int?),
+    ];
   }
 
   /// Sets (or clears with null) the usual amount from [from] (default: the

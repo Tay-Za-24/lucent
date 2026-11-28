@@ -10,13 +10,16 @@ import '../widgets/common.dart';
 /// Caption for when saving a usual amount would overwrite a later change.
 Future<String?> laterChangeNote(
     AppStore s, String categoryId, DateTime from) async {
-  final later = await s.laterBaseChange(categoryId, from);
-  if (later == null) return null;
-  final amountText = later.amount == null
+  final later = await s.laterBaseChanges(categoryId, from);
+  if (later.isEmpty) return null;
+  final first = DateFormat('MMMM yyyy').format(later.first.month);
+  if (later.length > 1) {
+    return 'This replaces ${later.length} changes planned from $first on.';
+  }
+  final amountText = later.first.amount == null
       ? 'no amount'
-      : formatMoney(later.amount!, s.currency, s.decimals);
-  return 'This replaces the change to $amountText planned from '
-      '${DateFormat('MMMM yyyy').format(later.month)}.';
+      : formatMoney(later.first.amount!, s.currency, s.decimals);
+  return 'This replaces the change to $amountText planned from $first.';
 }
 
 /// Edits a category's amount for [month]: either only that month, or the
@@ -30,6 +33,10 @@ Future<void> showAmountEditor(
   required bool defaultUsual,
 }) async {
   final s = StoreScope.read(context);
+  if (s.month != s.currentMonth) {
+    await s.refreshMonth();
+    if (!context.mounted) return;
+  }
   final label = DateFormat('MMMM yyyy').format(month);
   final income = category.kind == Kind.income;
   final ctl = TextEditingController(
@@ -52,6 +59,11 @@ Future<void> showAmountEditor(
               setState(() => error = 'Enter an amount greater than zero, or leave it empty');
               return;
             }
+          }
+          if (!usual && !own && v == amount) {
+            // Nothing changed: don't turn the usual amount into this month's own.
+            if (ctx.mounted) Navigator.pop(ctx);
+            return;
           }
           if (usual) {
             await s.setBase(category.id, v, from: month);
@@ -78,6 +90,7 @@ Future<void> showAmountEditor(
                   decoration: InputDecoration(
                     labelText: income ? 'Expected income' : 'Limit',
                     prefixText: s.currency.isEmpty ? null : '${s.currency} ',
+                    helperText: 'Leave empty for none.',
                     errorText: error,
                   ),
                   onChanged: (_) {

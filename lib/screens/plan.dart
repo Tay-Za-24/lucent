@@ -7,6 +7,14 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import 'amount_editor.dart';
 
+/// Keeps [month] within this month and 12 months ahead.
+DateTime clampPlanMonth(DateTime month, DateTime current) {
+  final last = DateTime(current.year, current.month + 12);
+  if (month.isBefore(current)) return current;
+  if (month.isAfter(last)) return last;
+  return month;
+}
+
 /// Plan ahead: planned amounts per category for upcoming months, with the
 /// month's totals set against the savings goal.
 class PlanScreen extends StatefulWidget {
@@ -27,7 +35,8 @@ class _PlanScreenState extends State<PlanScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Runs on first build and whenever the store notifies.
-    _month ??= _addMonths(StoreScope.read(context).currentMonth, 1);
+    final cur = StoreScope.read(context).currentMonth;
+    _month = clampPlanMonth(_month ?? _addMonths(cur, 1), cur);
     _load();
   }
 

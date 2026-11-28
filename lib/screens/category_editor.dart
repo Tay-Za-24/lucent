@@ -12,6 +12,10 @@ import 'amount_editor.dart';
 Future<void> showCategoryEditor(BuildContext context,
     {Category? existing, Kind kind = Kind.expense}) async {
   final s = StoreScope.read(context);
+  if (s.month != s.currentMonth) {
+    await s.refreshMonth();
+    if (!context.mounted) return;
+  }
   final name = TextEditingController(text: existing?.name ?? '');
   var k = existing?.kind ?? kind;
   var color = existing?.color ?? (s.categories.length % 8);
@@ -23,6 +27,7 @@ Future<void> showCategoryEditor(BuildContext context,
   );
   String? error;
   String? limitError;
+  var limitChanged = false;
   final laterNote = existing == null
       ? null
       : await laterChangeNote(s, existing.id, s.currentMonth);
@@ -96,29 +101,34 @@ Future<void> showCategoryEditor(BuildContext context,
                 decoration: InputDecoration(labelText: 'Name', errorText: error),
                 onSubmitted: (_) => save(),
               ),
-              ...[
-                const SizedBox(height: 16),
-                TextField(
-                  key: const Key('category-limit'),
-                  controller: limit,
-                  keyboardType: TextInputType.numberWithOptions(decimal: s.decimals > 0),
-                  inputFormatters: [AmountInputFormatter(s.decimals)],
-                  style: t.bodyAmount,
-                  decoration: InputDecoration(
-                    labelText: k == Kind.income
-                        ? 'Usual monthly income (optional)'
-                        : 'Usual monthly limit (optional)',
-                    hintText: 'None',
-                    prefixText: s.currency.isEmpty ? null : '${s.currency} ',
-                    helperText: 'From this month on. Leave empty for none.',
-                    errorText: limitError,
-                  ),
-                  onChanged: (_) {
-                    if (limitError != null) setState(() => limitError = null);
-                  },
-                  onSubmitted: (_) => save(),
+              const SizedBox(height: 16),
+              TextField(
+                key: const Key('category-limit'),
+                controller: limit,
+                keyboardType: TextInputType.numberWithOptions(decimal: s.decimals > 0),
+                inputFormatters: [AmountInputFormatter(s.decimals)],
+                style: t.bodyAmount,
+                decoration: InputDecoration(
+                  labelText: k == Kind.income
+                      ? 'Usual monthly income (optional)'
+                      : 'Usual monthly limit (optional)',
+                  hintText: 'None',
+                  prefixText: s.currency.isEmpty ? null : '${s.currency} ',
+                  helperText: 'From this month on. Leave empty for none.',
+                  errorText: limitError,
                 ),
-                if (laterNote != null) Text(laterNote, style: t.caption),
+                onChanged: (_) {
+                  if (limitError != null) limitError = null;
+                  limitChanged = limit.text.trim().isEmpty
+                      ? oldLimit != null
+                      : parseAmount(limit.text, s.decimals) != oldLimit;
+                  setState(() {});
+                },
+                onSubmitted: (_) => save(),
+              ),
+              if (laterNote != null && limitChanged) ...[
+                const SizedBox(height: 4),
+                Text(laterNote, style: t.caption),
               ],
               const SizedBox(height: 16),
               Text('Color', style: t.caption),
