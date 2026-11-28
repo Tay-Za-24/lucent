@@ -191,9 +191,9 @@ class CategoryList extends StatelessWidget {
                 style: c.archived ? t.body.copyWith(color: context.colors.textSecondary) : null),
             subtitle: c.archived
                 ? const Text('Archived')
-                : s.limits[c.id] == null
+                : s.bases[c.id] == null
                     ? null
-                    : Text('Limit ${formatMoney(s.limits[c.id]!, s.currency, s.decimals)} a month'),
+                    : Text('Usually ${formatMoney(s.bases[c.id]!, s.currency, s.decimals)} a month'),
             trailing: const Icon(Icons.edit_outlined, size: 20),
             onTap: () => showCategoryEditor(context, existing: c),
           ),

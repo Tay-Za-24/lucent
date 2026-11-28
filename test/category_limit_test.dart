@@ -26,8 +26,8 @@ void main() {
       );
       await tapAndSettle(tester, find.text('Save'));
       final rent = store.categories.firstWhere((c) => c.name == 'Rent');
-      expect(store.limits[rent.id], 50000);
-      expect(find.text('Limit K 50,000 a month'), findsOneWidget);
+      expect(store.bases[rent.id], 50000);
+      expect(find.text('Usually K 50,000 a month'), findsOneWidget);
 
       // The Budgets screen uses the same limit.
       await tester.pageBack();
@@ -45,7 +45,7 @@ void main() {
       expect(field.controller!.text, '50000');
       await tester.enterText(find.byKey(const Key('category-limit')), '60,000');
       await tapAndSettle(tester, find.text('Save'));
-      expect(store.limits[rent.id], 60000);
+      expect(store.bases[rent.id], 60000);
 
       // Invalid input is rejected, empty clears the limit.
       await tapAndSettle(tester, find.text('Rent'));
@@ -57,9 +57,9 @@ void main() {
       );
       await tester.enterText(find.byKey(const Key('category-limit')), '');
       await tapAndSettle(tester, find.text('Save'));
-      expect(store.limits.containsKey(rent.id), isFalse);
+      expect(store.bases[rent.id], isNull);
 
-      // Income categories don't get the field.
+      // Income categories get the field too, with income wording.
       await tapAndSettle(tester, find.byTooltip('Add category'));
       await tapAndSettle(
         tester,
@@ -68,11 +68,8 @@ void main() {
           matching: find.text('Income'),
         ),
       );
-      expect(find.byKey(const Key('category-limit')), findsNothing);
-      await tapAndSettle(tester, find.text('Cancel'));
-      final salary = store.categories.firstWhere((c) => c.kind == Kind.income);
-      await tapAndSettle(tester, find.text(salary.name));
-      expect(find.byKey(const Key('category-limit')), findsNothing);
+      expect(find.byKey(const Key('category-limit')), findsOneWidget);
+      expect(find.text('Usual monthly income (optional)'), findsOneWidget);
       await tapAndSettle(tester, find.text('Cancel'));
 
       // Two decimal places: 1,234.5 -> 123450 minor units.
@@ -86,7 +83,24 @@ void main() {
       );
       await tapAndSettle(tester, find.text('Save'));
       final travel = store.categories.firstWhere((c) => c.name == 'Travel');
-      expect(store.limits[travel.id], 123450);
+      expect(store.bases[travel.id], 123450);
     },
   );
+
+  testWidgets('Usual income shows in Settings and on Home', (tester) async {
+    final store = await openApp(tester);
+    await onboard(tester);
+    final salary = store.categories.firstWhere((c) => c.kind == Kind.income);
+    await tapAndSettle(tester, nav('Settings'));
+    await tapAndSettle(tester, find.text('Categories'));
+    await tapAndSettle(tester, find.text(salary.name));
+    await tester.enterText(find.byKey(const Key('category-limit')), '1,200,000');
+    await tapAndSettle(tester, find.text('Save'));
+    expect(store.bases[salary.id], 1200000);
+    expect(find.text('Usually K 1,200,000 a month'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, nav('Home'));
+    expect(find.text('of K 1,200,000 expected'), findsOneWidget);
+  });
 }

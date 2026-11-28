@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../data/store.dart';
 import '../money.dart';
 import '../theme.dart';
 import '../widgets/budget_ring.dart';
 import '../widgets/common.dart';
+import 'amount_editor.dart';
+import 'plan.dart';
 
 /// Monthly limits per expense category: spent vs limit and what's left.
 class BudgetsScreen extends StatelessWidget {
@@ -24,6 +25,16 @@ class BudgetsScreen extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 48),
       children: [
         const MonthTitle(),
+        ListTile(
+          key: const Key('plan-ahead'),
+          leading: const Icon(Icons.event_note_outlined),
+          title: const Text('Plan ahead'),
+          subtitle: const Text('Set next months\u2019 limits and expected income'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const PlanScreen()),
+          ),
+        ),
         if (ring) BudgetRing(lines: lines, totalLimit: totalLimit),
         if (!ring && withLimit.isNotEmpty) ...[
           Padding(
@@ -61,76 +72,18 @@ class BudgetsScreen extends StatelessWidget {
           BudgetRow(
             line: lines[i],
             showBar: !ring,
-            onTap: () => _editLimit(context, lines[i]),
+            onTap: () => showAmountEditor(
+              context,
+              category: lines[i].category,
+              month: s.currentMonth,
+              amount: lines[i].limit,
+              own: s.ownThisMonth.contains(lines[i].category.id),
+              defaultUsual: true,
+            ),
           ),
         ],
         if (lines.isNotEmpty) const Hairline(indent: 0),
       ],
-    );
-  }
-
-  Future<void> _editLimit(BuildContext context, BudgetLine line) async {
-    final s = StoreScope.read(context);
-    final ctl = TextEditingController(
-      text: line.limit == null ? '' : amountToInput(line.limit!, s.decimals),
-    );
-    String? error;
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) {
-          Future<void> save() async {
-            final v = parseAmount(ctl.text, s.decimals);
-            if (v == null) {
-              setState(() => error = 'Enter an amount greater than zero');
-              return;
-            }
-            await s.setBase(line.category.id, v);
-            if (ctx.mounted) Navigator.pop(ctx);
-          }
-
-          return AlertDialog(
-            title: Text('${line.category.name} limit'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextField(
-                  controller: ctl,
-                  autofocus: true,
-                  keyboardType: TextInputType.numberWithOptions(decimal: s.decimals > 0),
-                  inputFormatters: [AmountInputFormatter(s.decimals)],
-                  style: ctx.text.bodyAmount,
-                  decoration: InputDecoration(
-                    labelText: 'Monthly limit',
-                    prefixText: s.currency.isEmpty ? null : '${s.currency} ',
-                    errorText: error,
-                  ),
-                  onSubmitted: (_) => save(),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Applies to ${DateFormat('MMMM yyyy').format(s.month)} and later months. '
-                  'Each month starts fresh on the 1st.',
-                  style: ctx.text.caption,
-                ),
-              ],
-            ),
-            actions: [
-              if (line.limit != null)
-                TextButton(
-                  onPressed: () async {
-                    await s.setBase(line.category.id, null);
-                    if (ctx.mounted) Navigator.pop(ctx);
-                  },
-                  child: const Text('Remove'),
-                ),
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-              TextButton(onPressed: save, child: const Text('Save')),
-            ],
-          );
-        },
-      ),
     );
   }
 }

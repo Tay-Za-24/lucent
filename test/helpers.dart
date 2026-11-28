@@ -10,6 +10,8 @@ Future<AppStore> openApp(WidgetTester tester) async {
   tester.view.devicePixelRatio = 2.75;
   addTearDown(tester.view.reset);
   databaseFactory = databaseFactoryFfiNoIsolate;
+  // Each test starts from an empty database (the in-memory one is cached).
+  await tester.runAsync(() => databaseFactory.deleteDatabase(inMemoryDatabasePath));
   final store = (await tester.runAsync(() => AppStore.open(path: inMemoryDatabasePath)))!;
   await tester.pumpWidget(LucentApp(store: store));
   return store;

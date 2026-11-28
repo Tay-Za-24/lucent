@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../money.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'goal_editor.dart';
@@ -47,6 +48,15 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
         ),
+        if (s.expectedIn case final e?)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Text(
+              'of ${formatMoney(e, s.currency, s.decimals)} expected',
+              key: const Key('expected-in'),
+              style: t.caption,
+            ),
+          ),
         const SizedBox(height: 24),
         const Hairline(indent: 0),
         const SectionTitle('Savings goal'),

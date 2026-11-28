@@ -4,24 +4,29 @@ import '../data/models.dart';
 import '../money.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'amount_editor.dart';
 
 /// Dialog to add a category, or rename / recolor / archive / delete one.
-/// Expense categories also get an optional monthly limit, saved the same way
-/// as on the Budgets screen (from the current month onwards).
+/// Every category also gets an optional usual monthly amount (limit or
+/// expected income), from the current month onwards.
 Future<void> showCategoryEditor(BuildContext context,
-    {Category? existing, Kind kind = Kind.expense}) {
+    {Category? existing, Kind kind = Kind.expense}) async {
   final s = StoreScope.read(context);
   final name = TextEditingController(text: existing?.name ?? '');
   var k = existing?.kind ?? kind;
   var color = existing?.color ?? (s.categories.length % 8);
   var archived = existing?.archived ?? false;
   final inUse = existing != null && s.usedCategoryIds.contains(existing.id);
-  final oldLimit = existing == null ? null : s.limits[existing.id];
+  final oldLimit = existing == null ? null : s.bases[existing.id];
   final limit = TextEditingController(
     text: oldLimit == null ? '' : amountToInput(oldLimit, s.decimals),
   );
   String? error;
   String? limitError;
+  final laterNote = existing == null
+      ? null
+      : await laterChangeNote(s, existing.id, s.currentMonth);
+  if (!context.mounted) return;
 
   return showDialog<void>(
     context: context,
@@ -42,7 +47,7 @@ Future<void> showCategoryEditor(BuildContext context,
         }
         // Empty = no limit. Anything else must be a valid amount.
         int? newLimit;
-        if (k == Kind.expense && limit.text.trim().isNotEmpty) {
+        if (limit.text.trim().isNotEmpty) {
           newLimit = parseAmount(limit.text, s.decimals);
           if (newLimit == null) {
             setState(() => limitError = 'Enter an amount greater than zero, or leave it empty');
@@ -60,7 +65,7 @@ Future<void> showCategoryEditor(BuildContext context,
             ..archived = archived;
           await s.updateCategory(existing);
         }
-        if (k == Kind.expense && newLimit != oldLimit) {
+        if (newLimit != oldLimit) {
           await s.setBase(id, newLimit);
         }
         if (ctx.mounted) Navigator.pop(ctx);
@@ -91,7 +96,7 @@ Future<void> showCategoryEditor(BuildContext context,
                 decoration: InputDecoration(labelText: 'Name', errorText: error),
                 onSubmitted: (_) => save(),
               ),
-              if (k == Kind.expense) ...[
+              ...[
                 const SizedBox(height: 16),
                 TextField(
                   key: const Key('category-limit'),
@@ -100,10 +105,12 @@ Future<void> showCategoryEditor(BuildContext context,
                   inputFormatters: [AmountInputFormatter(s.decimals)],
                   style: t.bodyAmount,
                   decoration: InputDecoration(
-                    labelText: 'Monthly limit (optional)',
-                    hintText: 'No limit',
+                    labelText: k == Kind.income
+                        ? 'Usual monthly income (optional)'
+                        : 'Usual monthly limit (optional)',
+                    hintText: 'None',
                     prefixText: s.currency.isEmpty ? null : '${s.currency} ',
-                    helperText: 'From this month on. Leave empty for no limit.',
+                    helperText: 'From this month on. Leave empty for none.',
                     errorText: limitError,
                   ),
                   onChanged: (_) {
@@ -111,6 +118,7 @@ Future<void> showCategoryEditor(BuildContext context,
                   },
                   onSubmitted: (_) => save(),
                 ),
+                if (laterNote != null) Text(laterNote, style: t.caption),
               ],
               const SizedBox(height: 16),
               Text('Color', style: t.caption),

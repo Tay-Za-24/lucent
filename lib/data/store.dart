@@ -47,6 +47,9 @@ class AppStore extends ChangeNotifier {
   /// categoryId -> usual (base) amount in effect for [month]; null = none.
   Map<String, int?> bases = {};
 
+  /// Ids of categories with a month-only amount for [month].
+  Set<String> ownThisMonth = {};
+
   /// Total expected income for [month], or null when no income amount is set.
   int? expectedIn;
 
@@ -197,6 +200,7 @@ class AppStore extends ChangeNotifier {
     goal = d.goal;
     final r = await _resolve(monthKey(month));
     bases = r.bases;
+    ownThisMonth = r.own.keys.toSet();
     final plan = await monthPlan(month);
     expectedIn = plan.income.any((x) => x.amount != null) ? plan.expectedIn : null;
     notifyListeners();
