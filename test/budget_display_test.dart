@@ -18,7 +18,7 @@ void main() {
         categoryId: food,
         date: DateTime.now(),
       );
-      await store.setLimit(food, 1000);
+      await store.setBase(food, 1000);
     });
     await tester.pumpAndSettle();
 

@@ -61,7 +61,7 @@ Future<void> showCategoryEditor(BuildContext context,
           await s.updateCategory(existing);
         }
         if (k == Kind.expense && newLimit != oldLimit) {
-          await s.setLimit(id, newLimit);
+          await s.setBase(id, newLimit);
         }
         if (ctx.mounted) Navigator.pop(ctx);
       }

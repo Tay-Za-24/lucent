@@ -85,7 +85,7 @@ class BudgetsScreen extends StatelessWidget {
               setState(() => error = 'Enter an amount greater than zero');
               return;
             }
-            await s.setLimit(line.category.id, v);
+            await s.setBase(line.category.id, v);
             if (ctx.mounted) Navigator.pop(ctx);
           }
 
@@ -120,7 +120,7 @@ class BudgetsScreen extends StatelessWidget {
               if (line.limit != null)
                 TextButton(
                   onPressed: () async {
-                    await s.setLimit(line.category.id, null);
+                    await s.setBase(line.category.id, null);
                     if (ctx.mounted) Navigator.pop(ctx);
                   },
                   child: const Text('Remove'),

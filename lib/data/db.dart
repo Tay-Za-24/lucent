@@ -4,7 +4,8 @@ import 'package:sqflite/sqflite.dart';
 /// Current database schema version.
 ///  1: 0.1.0 / 0.2.0 (settings, categories, entries, budgets)
 ///  2: 0.3.0 adds savings_goals
-const dbVersion = 2;
+///  3: budgets gain a scope (base = usual amount, month = own amount)
+const dbVersion = 3;
 
 /// Opens (and on first run creates) the local SQLite database file.
 /// Older files are upgraded step by step, keeping all existing data.
@@ -17,9 +18,14 @@ Future<Database> openLucentDb({String? path, int version = dbVersion}) async {
     onCreate: (db, v) async {
       await _createV1(db);
       if (v >= 2) await _createV2(db);
+      if (v >= 3) {
+        await db.execute('DROP TABLE budgets');
+        await _createBudgetsV3(db);
+      }
     },
     onUpgrade: (db, from, to) async {
       if (from < 2 && to >= 2) await _createV2(db);
+      if (from < 3 && to >= 3) await _upgradeV3(db);
     },
   );
 }
@@ -32,6 +38,29 @@ Future<void> _createV2(DatabaseExecutor db) => db.execute('''
     kind TEXT NOT NULL CHECK (kind IN ('amount','percent','none')),
     value INTEGER NOT NULL DEFAULT 0
   )''');
+
+/// v3: a budget row is either a 'base' (usual amount, applies from `month`
+/// onwards until a later base row) or a 'month' row (this month only).
+Future<void> _createBudgetsV3(DatabaseExecutor db) => db.execute('''
+  CREATE TABLE budgets (
+    id TEXT PRIMARY KEY,
+    category_id TEXT NOT NULL REFERENCES categories(id),
+    month TEXT NOT NULL,
+    amount INTEGER,
+    scope TEXT NOT NULL DEFAULT 'base' CHECK (scope IN ('base','month')),
+    UNIQUE (category_id, month, scope)
+  )''');
+
+/// Old rows keep their meaning: they become base rows.
+Future<void> _upgradeV3(DatabaseExecutor db) async {
+  await db.execute('ALTER TABLE budgets RENAME TO budgets_old');
+  await _createBudgetsV3(db);
+  await db.execute(
+    "INSERT INTO budgets (id, category_id, month, amount, scope) "
+    "SELECT id, category_id, month, amount, 'base' FROM budgets_old",
+  );
+  await db.execute('DROP TABLE budgets_old');
+}
 
 Future<void> _createV1(DatabaseExecutor db) async {
   await db.execute('''

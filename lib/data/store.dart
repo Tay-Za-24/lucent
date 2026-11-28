@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import 'db.dart';
 import 'goal.dart';
 import 'models.dart';
+import 'plan.dart';
 
 const _uuid = Uuid();
 
@@ -42,6 +43,12 @@ class AppStore extends ChangeNotifier {
 
   /// categoryId -> limit (minor units) in effect for [month].
   Map<String, int> limits = {};
+
+  /// categoryId -> usual (base) amount in effect for [month]; null = none.
+  Map<String, int?> bases = {};
+
+  /// Total expected income for [month], or null when no income amount is set.
+  int? expectedIn;
 
   /// Savings goal in effect for [month] (null = none).
   SavingsGoal? goal;
@@ -188,6 +195,10 @@ class AppStore extends ChangeNotifier {
     monthEntries = d.entries;
     limits = d.limits;
     goal = d.goal;
+    final r = await _resolve(monthKey(month));
+    bases = r.bases;
+    final plan = await monthPlan(month);
+    expectedIn = plan.income.any((x) => x.amount != null) ? plan.expectedIn : null;
     notifyListeners();
   }
 
@@ -200,27 +211,12 @@ class AppStore extends ChangeNotifier {
       whereArgs: ['$key-%'],
       orderBy: 'date DESC, created_at DESC',
     );
-    // Latest budget row at or before this month wins, per category.
-    final b = await _db.query('budgets', where: 'month <= ?', whereArgs: [key], orderBy: 'month');
-    final l = <String, int?>{};
-    for (final r in b) {
-      l[r['category_id'] as String] = r['amount'] as int?;
-    }
-    // Same rule for the savings goal: latest row at or before this month.
-    final g = await _db.query(
-      'savings_goals',
-      where: 'month <= ?',
-      whereArgs: [key],
-      orderBy: 'month DESC',
-      limit: 1,
-    );
-    SavingsGoal? goal;
-    if (g.isNotEmpty && g.first['kind'] != 'none') {
-      goal = SavingsGoal(
-        g.first['kind'] == 'percent' ? GoalKind.percent : GoalKind.amount,
-        g.first['value'] as int,
-      );
-    }
+    final r = await _resolve(key);
+    final l = <String, int?>{
+      ...r.bases,
+      ...r.own, // a month-only amount beats the usual amount
+    };
+    final goal = await _goalFor(key);
     return MonthData(
       DateTime(m.year, m.month),
       rows.map(Entry.fromRow).toList(),
@@ -229,6 +225,22 @@ class AppStore extends ChangeNotifier {
           if (e.value != null) e.key: e.value!,
       },
       goal,
+    );
+  }
+
+  /// Savings goal in effect for month [key]: latest row at or before it.
+  Future<SavingsGoal?> _goalFor(String key) async {
+    final g = await _db.query(
+      'savings_goals',
+      where: 'month <= ?',
+      whereArgs: [key],
+      orderBy: 'month DESC',
+      limit: 1,
+    );
+    if (g.isEmpty || g.first['kind'] == 'none') return null;
+    return SavingsGoal(
+      g.first['kind'] == 'percent' ? GoalKind.percent : GoalKind.amount,
+      g.first['value'] as int,
     );
   }
 
@@ -253,7 +265,8 @@ class AppStore extends ChangeNotifier {
         ),
     };
     final b = await _db.rawQuery(
-      'SELECT DISTINCT month FROM budgets WHERE month < ? AND amount IS NOT NULL',
+      'SELECT DISTINCT b.month FROM budgets b JOIN categories c ON c.id = b.category_id '
+      "WHERE b.month < ? AND b.amount IS NOT NULL AND c.kind = 'expense'",
       [current],
     );
     for (final r in b) {
@@ -301,25 +314,123 @@ class AppStore extends ChangeNotifier {
     await refreshMonth();
   }
 
-  // ---------- Budgets ----------
-  /// Sets (or clears with null) the limit for a category from the selected
-  /// month onwards. Earlier months keep their own limits.
-  Future<void> setLimit(String categoryId, int? amount) async {
-    final key = monthKey(month);
+  // ---------- Budgets & plan ----------
+  /// First day of the current calendar month.
+  DateTime get currentMonth {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month);
+  }
+
+  /// Per category for month [key]: the base in effect (latest base row at or
+  /// before it, null row = none) and the month-only rows at exactly [key].
+  Future<({Map<String, int?> bases, Map<String, int?> own})> _resolve(String key) async {
+    final rows = await _db.query('budgets', where: 'month <= ?', whereArgs: [key], orderBy: 'month');
+    final bases = <String, int?>{};
+    final own = <String, int?>{};
+    for (final r in rows) {
+      final id = r['category_id'] as String;
+      if (r['scope'] == 'base') {
+        bases[id] = r['amount'] as int?;
+      } else if (r['month'] == key) {
+        own[id] = r['amount'] as int?;
+      }
+    }
+    return (bases: bases, own: own);
+  }
+
+  /// The plan for any month: usual amounts, overridden by month-only ones.
+  Future<MonthPlan> monthPlan(DateTime m) async {
+    final key = monthKey(m);
+    final r = await _resolve(key);
+    List<PlanRow> rowsFor(Kind kind) => [
+      for (final c in categories)
+        if (c.kind == kind && (!c.archived || r.own.containsKey(c.id)))
+          PlanRow(
+            c,
+            r.own.containsKey(c.id) ? r.own[c.id] : r.bases[c.id],
+            own: r.own.containsKey(c.id),
+          ),
+    ];
+    final g = await _goalFor(key);
+    return MonthPlan(DateTime(m.year, m.month), rowsFor(Kind.income), rowsFor(Kind.expense), g);
+  }
+
+  /// The usual amount in effect for [month] (null if none).
+  Future<int?> baseAmount(String categoryId, DateTime month) async =>
+      (await _resolve(monthKey(month))).bases[categoryId];
+
+  /// The next change of the usual amount after [from], or null.
+  Future<({DateTime month, int? amount})?> laterBaseChange(String categoryId, DateTime from) async {
+    final rows = await _db.query(
+      'budgets',
+      where: "category_id = ? AND scope = 'base' AND month > ?",
+      whereArgs: [categoryId, monthKey(from)],
+      orderBy: 'month',
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return (month: _parseMonthKey(rows.first['month'] as String), amount: rows.first['amount'] as int?);
+  }
+
+  /// Sets (or clears with null) the usual amount from [from] (default: the
+  /// current month) onwards. Later usual amounts are replaced, earlier months
+  /// keep theirs, and a month-only amount at [from] is dropped.
+  Future<void> setBase(String categoryId, int? amount, {DateTime? from}) async {
+    final key = monthKey(from ?? currentMonth);
     await _db.transaction((txn) async {
       await txn.delete(
         'budgets',
-        where: 'category_id = ? AND month >= ?',
+        where: "category_id = ? AND scope = 'base' AND month > ?",
         whereArgs: [categoryId, key],
       );
-      await txn.insert('budgets', {
+      await _upsert(txn, categoryId, key, 'base', amount);
+      await txn.delete(
+        'budgets',
+        where: "category_id = ? AND scope = 'month' AND month = ?",
+        whereArgs: [categoryId, key],
+      );
+    });
+    await _loadMonth();
+  }
+
+  /// This month's own amount (null = none that month).
+  Future<void> setMonthAmount(String categoryId, DateTime month, int? amount) async {
+    await _upsert(_db, categoryId, monthKey(month), 'month', amount);
+    await _loadMonth();
+  }
+
+  /// Back to the usual amount for [month].
+  Future<void> clearMonthAmount(String categoryId, DateTime month) async {
+    await _db.delete(
+      'budgets',
+      where: "category_id = ? AND scope = 'month' AND month = ?",
+      whereArgs: [categoryId, monthKey(month)],
+    );
+    await _loadMonth();
+  }
+
+  Future<void> _upsert(
+    DatabaseExecutor db,
+    String categoryId,
+    String key,
+    String scope,
+    int? amount,
+  ) async {
+    final n = await db.update(
+      'budgets',
+      {'amount': amount},
+      where: 'category_id = ? AND month = ? AND scope = ?',
+      whereArgs: [categoryId, key, scope],
+    );
+    if (n == 0) {
+      await db.insert('budgets', {
         'id': _uuid.v4(),
         'category_id': categoryId,
         'month': key,
         'amount': amount,
+        'scope': scope,
       });
-    });
-    await _loadMonth();
+    }
   }
 
   // ---------- Savings goal ----------
