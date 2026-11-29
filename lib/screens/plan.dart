@@ -82,6 +82,17 @@ class _PlanScreenState extends State<PlanScreen> {
     Widget row(PlanRow r) => ListTile(
           leading: CategoryDot(r.category),
           title: Text(r.category.name, style: t.body),
+          subtitle: r.parts.isEmpty
+              ? null
+              : Text(
+                  [
+                    for (final p in r.parts.take(3)) '${p.name} ${fmt(p.amount)}',
+                    if (r.parts.length > 3) '+${r.parts.length - 3} more',
+                  ].join(' · '),
+                  style: t.caption,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
           trailing: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.end,
