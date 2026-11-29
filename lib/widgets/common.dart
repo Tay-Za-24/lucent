@@ -6,6 +6,7 @@ import '../data/models.dart';
 import '../data/store.dart';
 import '../money.dart';
 import '../theme.dart';
+import 'pixel.dart';
 
 /// Gives every widget below it access to the [AppStore] and rebuilds
 /// dependents when the store changes.
@@ -358,6 +359,47 @@ class GoalRow extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+
+/// Text where each run of [hiddenAmount] (or the percent mask) renders as a
+/// [PixelMask]. Screen readers hear "Amount hidden" for each run.
+class MaskedText extends StatelessWidget {
+  const MaskedText(this.text,
+      {super.key, required this.style, this.textAlign, this.maxLines});
+
+  final String text;
+  final TextStyle style;
+  final TextAlign? textAlign;
+  final int? maxLines;
+
+  static final _sentinel = RegExp('$hiddenAmount|\u2022\u2022%');
+
+  @override
+  Widget build(BuildContext context) {
+    final matches = _sentinel.allMatches(text).toList();
+    if (matches.isEmpty) {
+      return Text(text, style: style, textAlign: textAlign, maxLines: maxLines);
+    }
+    final spans = <InlineSpan>[];
+    var at = 0;
+    for (final m in matches) {
+      if (m.start > at) spans.add(TextSpan(text: text.substring(at, m.start)));
+      spans.add(WidgetSpan(
+        alignment: PlaceholderAlignment.middle,
+        child: PixelMask(chars: m.group(0) == hiddenAmount ? 5 : 2, style: style),
+      ));
+      at = m.end;
+    }
+    if (at < text.length) spans.add(TextSpan(text: text.substring(at)));
+    return Text.rich(
+      TextSpan(children: spans),
+      style: style,
+      textAlign: textAlign,
+      maxLines: maxLines,
+      semanticsLabel: text.replaceAll(_sentinel, 'Amount hidden'),
     );
   }
 }
