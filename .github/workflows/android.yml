@@ -5,7 +5,7 @@ name: Android build
 # published APK is re-signed with the real key on the maintainer's machine.
 on:
   push:
-    branches: [main, macos, plan-ahead]
+    branches: [main, macos, claude/affectionate-gauss-ssrwjs]
   workflow_dispatch:
 
 concurrency:
