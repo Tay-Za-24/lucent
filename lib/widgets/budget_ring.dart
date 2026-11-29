@@ -82,7 +82,7 @@ class BudgetRing extends StatelessWidget {
                     CategoryDot(l.category),
                     const SizedBox(width: 8),
                     Expanded(child: Text(l.category.name, style: t.body)),
-                    Text('${(l.spent * 100 / total).round()}%', style: t.caption),
+                    Text(shownPercent(s, (l.spent * 100 / total).round()), style: t.caption),
                     const SizedBox(width: 12),
                     Text(fmt(l.spent), style: t.bodyAmount),
                   ],

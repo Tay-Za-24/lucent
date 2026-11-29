@@ -80,6 +80,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(BudgetRing), findsOneWidget);
     gone();
+    expect(find.text('\u2022\u2022%'), findsWidgets);
+    expect(find.text('100%'), findsNothing);
     await tapAndSettle(tester, find.byKey(const Key('plan-ahead')));
     gone();
     await tester.pageBack();
