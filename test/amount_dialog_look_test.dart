@@ -235,4 +235,29 @@ void main() {
     expect(find.byKey(const Key('plan-ahead')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Use usual masks the amount when hidden', (tester) async {
+    final store = await openApp(tester);
+    await onboard(tester);
+    final next = DateTime(store.currentMonth.year, store.currentMonth.month + 1);
+    await tester.runAsync(() async {
+      await store.setBase(foodOf(store).id, 6000);
+      await store.setMonthAmount(foodOf(store).id, next, 100);
+      await store.setHideAmounts(true);
+    });
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, nav('Budgets'));
+    await tapAndSettle(tester, find.byKey(const Key('plan-ahead')));
+    await tapAndSettle(tester, find.text('Food'));
+    final btn = find.ancestor(
+        of: find.textContaining('Use usual', findRichText: true),
+        matching: find.byType(LucentButton));
+    expect(btn, findsOneWidget);
+    expect(find.descendant(of: btn, matching: find.byType(PixelMask)), findsOneWidget);
+    final plain = tester
+        .widgetList<RichText>(find.descendant(of: btn, matching: find.byType(RichText)))
+        .map((r) => r.text.toPlainText(includePlaceholders: false))
+        .join();
+    expect(plain.contains('\u2022'), isFalse);
+  });
 }

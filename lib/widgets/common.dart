@@ -423,12 +423,17 @@ class _GoalReachedState extends State<_GoalReached> {
 /// [PixelMask]. Screen readers hear "Amount hidden" for each run.
 class MaskedText extends StatelessWidget {
   const MaskedText(this.text,
-      {super.key, required this.style, this.textAlign, this.maxLines});
+      {super.key,
+      required this.style,
+      this.textAlign,
+      this.maxLines,
+      this.overflow});
 
   final String text;
   final TextStyle style;
   final TextAlign? textAlign;
   final int? maxLines;
+  final TextOverflow? overflow;
 
   static final _sentinel = RegExp('$hiddenAmount|\u2022\u2022%');
 
@@ -436,7 +441,11 @@ class MaskedText extends StatelessWidget {
   Widget build(BuildContext context) {
     final matches = _sentinel.allMatches(text).toList();
     if (matches.isEmpty) {
-      return Text(text, style: style, textAlign: textAlign, maxLines: maxLines);
+      return Text(text,
+          style: style,
+          textAlign: textAlign,
+          maxLines: maxLines,
+          overflow: overflow);
     }
     final spans = <InlineSpan>[];
     var at = 0;
@@ -454,6 +463,7 @@ class MaskedText extends StatelessWidget {
       style: style,
       textAlign: textAlign,
       maxLines: maxLines,
+      overflow: overflow,
       semanticsLabel: text.replaceAll(_sentinel, 'Amount hidden'),
     );
   }

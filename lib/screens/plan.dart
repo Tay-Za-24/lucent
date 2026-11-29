@@ -219,7 +219,7 @@ class _PlanScreenState extends State<PlanScreen> {
                       children: [
                         Text('Savings goal', style: t.item),
                         const SizedBox(height: 2),
-                        Text(
+                        MaskedText(
                           gp.needsIncome
                               ? 'Needs expected income'
                               : gp.reached
@@ -234,7 +234,7 @@ class _PlanScreenState extends State<PlanScreen> {
                     ),
                   ),
                   gp.needsIncome
-                      ? Text(goalLabel(s, gp.goal), style: t.caption)
+                      ? MaskedText(goalLabel(s, gp.goal), style: t.caption)
                       : MoneyText(gp.target, style: t.bodyAmount),
                 ],
               ),

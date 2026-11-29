@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme.dart';
+import 'common.dart' show MaskedText;
 import 'pixel.dart';
 
 // ---------------------------------------------------------------- Haptics
@@ -240,11 +241,14 @@ class LucentButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Text(
-      label,
-      textAlign: TextAlign.center,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
+    final text = Builder(
+      builder: (context) => MaskedText(
+        label,
+        style: DefaultTextStyle.of(context).style,
+        textAlign: TextAlign.center,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
     );
     final cap = Keycap(
       onPressed: onPressed,
