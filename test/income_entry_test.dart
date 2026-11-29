@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucent/widgets/controls.dart';
 
 import 'helpers.dart';
 
@@ -14,7 +15,7 @@ void main() {
     // Nothing typed: a visible message, the form stays open.
     await tapAndSettle(tester, find.byTooltip('Add entry'));
     await tapAndSettle(tester, find.text('Income'));
-    await tapAndSettle(tester, find.widgetWithText(FilledButton, 'Save'));
+    await tapAndSettle(tester, find.widgetWithText(LucentButton, 'Save'));
     expect(
       find.descendant(
         of: find.byType(SnackBar),
@@ -26,7 +27,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField).first, '5,000');
     await tapAndSettle(tester, find.text('Salary'));
-    await tapAndSettle(tester, find.widgetWithText(FilledButton, 'Save'));
+    await tapAndSettle(tester, find.widgetWithText(LucentButton, 'Save'));
     expect(find.text('New entry'), findsNothing);
     expect(store.totalIn, 5000);
     expect(rich('+K 5,000'), findsOneWidget); // In on Home
@@ -38,7 +39,7 @@ void main() {
     await tester.enterText(find.byType(TextField).first, '1500');
     await tapAndSettle(tester, find.text('Expense'));
     await tapAndSettle(tester, find.text('Food'));
-    await tapAndSettle(tester, find.widgetWithText(FilledButton, 'Save'));
+    await tapAndSettle(tester, find.widgetWithText(LucentButton, 'Save'));
     expect(store.totalOut, 1500);
     expect(rich('K 1,500'), findsOneWidget); // Out
     expect(rich('K\u20093,500'), findsOneWidget); // Net

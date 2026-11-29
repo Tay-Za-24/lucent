@@ -5,6 +5,8 @@ import 'package:lucent/main.dart';
 import 'package:lucent/widgets/controls.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'helpers.dart' show field;
+
 /// Walks through setup, adding an entry and setting a budget, to catch
 /// layout or runtime errors without a phone.
 void main() {
@@ -26,10 +28,10 @@ void main() {
     await tap(find.text('Get started'));
     await tap(find.text('Continue'));
     await tap(find.text('Add').first);
-    await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Food');
+    await tester.enterText(field('Name'), 'Food');
     await tap(find.text('Save'));
     await tap(find.text('Add').last);
-    await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Salary');
+    await tester.enterText(field('Name'), 'Salary');
     await tap(find.text('Save'));
     await tap(find.text('Start using Lucent'));
     expect(find.text('NET'), findsOneWidget);
@@ -37,7 +39,7 @@ void main() {
     await tap(find.byTooltip('Add entry'));
     await tester.enterText(find.byType(TextField).first, '1500');
     await tap(find.text('Food'));
-    await tap(find.widgetWithText(FilledButton, 'Save'));
+    await tap(find.widgetWithText(LucentButton, 'Save'));
     expect(store.totalOut, 1500);
 
     await tap(nav('Budgets'));

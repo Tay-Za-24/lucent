@@ -37,6 +37,7 @@ class Keycap extends StatefulWidget {
     this.haptic = Haptic.light,
     this.tooltip,
     this.semanticLabel,
+    this.selected = false,
     this.notch = 2,
     this.depth = 3,
     this.minSize = const Size(44, 44),
@@ -49,6 +50,9 @@ class Keycap extends StatefulWidget {
   final Haptic haptic;
   final String? tooltip;
   final String? semanticLabel;
+
+  /// A chosen neutral cap: accentSoft face with a 2px accent side.
+  final bool selected;
   final double notch;
   final double depth;
   final Size minSize;
@@ -93,10 +97,12 @@ class _KeycapState extends State<Keycap> {
           content = c.onAccent;
           shadow = c.accentKeycap;
         case KeycapKind.neutral:
-          fill = c.raised;
+          fill = widget.selected ? c.accentSoft : c.raised;
           content = c.ink;
           shadow = c.keycap;
-          side = BorderSide(color: c.lineStrong);
+          side = widget.selected
+              ? BorderSide(color: c.accent, width: 2)
+              : BorderSide(color: c.lineStrong);
         case KeycapKind.ghost:
           fill = _down ? c.accentSoft : Colors.transparent;
           content = c.accent;
@@ -204,6 +210,7 @@ class _KeycapState extends State<Keycap> {
     result = Semantics(
       button: true,
       enabled: _enabled,
+      selected: widget.selected ? true : null,
       label: widget.semanticLabel,
       container: true,
       excludeSemantics: widget.semanticLabel != null,

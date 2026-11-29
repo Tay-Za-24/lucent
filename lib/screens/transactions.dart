@@ -17,7 +17,7 @@ class TransactionsScreen extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 96),
       children: [
         const MonthTitle(),
-        if (s.monthEntries.isEmpty) const EmptyState('No entries this month.\nTap + to add one.'),
+        if (s.monthEntries.isEmpty) const EmptyState('No entries this month.\nTap + to add one.', crystal: true),
         ...entryDayGroups(context, s.monthEntries),
       ],
     );
@@ -35,20 +35,18 @@ List<Widget> entryDayGroups(BuildContext context, List<Entry> entries, {bool rea
   final days = groups.keys.toList()..sort((a, b) => b.compareTo(a));
   return [
     for (final day in days) ...[
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-        child: Row(
-          children: [
-            Expanded(child: Text(DateFormat('EEE, d MMM').format(day), style: t.caption)),
-            MoneyText(
-              groups[day]!.fold<int>(
-                0,
-                (a, e) => a + (e.kind == Kind.income ? e.amount : -e.amount),
-              ),
-              style: t.caption,
-              plus: true,
+      SectionTitle(
+        DateFormat('EEE, d MMM').format(day),
+        trailing: Align(
+          alignment: Alignment.centerRight,
+          child: MoneyText(
+            groups[day]!.fold<int>(
+              0,
+              (a, e) => a + (e.kind == Kind.income ? e.amount : -e.amount),
             ),
-          ],
+            style: t.caption,
+            plus: true,
+          ),
         ),
       ),
       const Hairline(indent: 0),
@@ -84,7 +82,7 @@ class _EntryRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(cat?.name ?? 'Unknown', style: t.body),
+                    Text(cat?.name ?? 'Unknown', style: t.item),
                     if (e.note != null)
                       Text(e.note!, style: t.caption, maxLines: 2, overflow: TextOverflow.ellipsis),
                   ],

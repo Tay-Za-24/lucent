@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucent/widgets/controls.dart';
 import 'package:lucent/data/models.dart';
 
 import 'helpers.dart';
@@ -19,7 +20,7 @@ void main() {
       // New expense category with a limit typed in Myanmar digits and a comma.
       await tapAndSettle(tester, find.byTooltip('Add category'));
       expect(find.byKey(const Key('category-limit')), findsOneWidget);
-      await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Rent');
+      await tester.enterText(field('Name'), 'Rent');
       await tester.enterText(
         find.byKey(const Key('category-limit')),
         '\u1045\u1040,\u1040\u1040\u1040',
@@ -39,10 +40,10 @@ void main() {
 
       // Editing shows the current limit and can change it.
       await tapAndSettle(tester, find.text('Rent'));
-      final field = tester.widget<TextField>(
+      final limitField = tester.widget<TextField>(
         find.byKey(const Key('category-limit')),
       );
-      expect(field.controller!.text, '50000');
+      expect(limitField.controller!.text, '50000');
       await tester.enterText(find.byKey(const Key('category-limit')), '60,000');
       await tapAndSettle(tester, find.text('Save'));
       expect(store.bases[rent.id], 60000);
@@ -64,19 +65,19 @@ void main() {
       await tapAndSettle(
         tester,
         find.descendant(
-          of: find.byType(SegmentedButton<Kind>),
+          of: find.byType(ChoiceSegments<Kind>),
           matching: find.text('Income'),
         ),
       );
       expect(find.byKey(const Key('category-limit')), findsOneWidget);
-      expect(find.text('Usual monthly income (optional)'), findsOneWidget);
+      expect(find.text('USUAL MONTHLY INCOME (OPTIONAL)'), findsOneWidget);
       await tapAndSettle(tester, find.text('Cancel'));
 
       // Two decimal places: 1,234.5 -> 123450 minor units.
       await tester.runAsync(() => store.setDecimals(2));
       await tester.pumpAndSettle();
       await tapAndSettle(tester, find.byTooltip('Add category'));
-      await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Travel');
+      await tester.enterText(field('Name'), 'Travel');
       await tester.enterText(
         find.byKey(const Key('category-limit')),
         '1,234.5',

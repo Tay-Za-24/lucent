@@ -52,10 +52,10 @@ Future<void> onboard(WidgetTester tester) async {
   await tapAndSettle(tester, find.text('Get started'));
   await tapAndSettle(tester, find.text('Continue'));
   await tapAndSettle(tester, find.text('Add').first);
-  await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Food');
+  await tester.enterText(field('Name'), 'Food');
   await tapAndSettle(tester, find.text('Save'));
   await tapAndSettle(tester, find.text('Add').last);
-  await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Salary');
+  await tester.enterText(field('Name'), 'Salary');
   await tapAndSettle(tester, find.text('Save'));
   await tapAndSettle(tester, find.text('Start using Lucent'));
 }

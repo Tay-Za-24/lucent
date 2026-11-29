@@ -1,0 +1,72 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lucent/data/models.dart';
+import 'package:lucent/widgets/controls.dart';
+
+import 'helpers.dart';
+
+void main() {
+  testWidgets('entry kind is a choice', (tester) async {
+    await openApp(tester);
+    await onboard(tester);
+    final log = captureHaptics(tester);
+    await tapAndSettle(tester, find.byTooltip('Add entry'));
+    final seg = find.byType(ChoiceSegments<Kind>);
+    expect(seg, findsOneWidget);
+    expect(find.descendant(of: seg, matching: find.text('Expense')), findsOneWidget);
+    expect(find.descendant(of: seg, matching: find.text('Income')), findsOneWidget);
+    log.clear();
+    await tapAndSettle(tester, find.descendant(of: seg, matching: find.text('Income')));
+    expect(log, contains('HapticFeedbackType.selectionClick'));
+  });
+
+  testWidgets('category chips are keycaps', (tester) async {
+    await openApp(tester);
+    await onboard(tester);
+    await tapAndSettle(tester, find.byTooltip('Add entry'));
+    final food = find.ancestor(of: find.text('Food'), matching: find.byType(Keycap));
+    expect(food, findsOneWidget);
+    // Food is the only expense category, so it is pre-selected.
+    final selected = find.byWidgetPredicate((w) => w is Keycap && w.selected);
+    expect(selected, findsOneWidget);
+    expect(find.descendant(of: selected, matching: find.text('Food')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: selected,
+        matching: find.byWidgetPredicate((w) => w is Semantics && w.properties.selected == true),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('archive is a choice', (tester) async {
+    final store = await openApp(tester);
+    await onboard(tester);
+    await tapAndSettle(tester, nav('Settings'));
+    await tapAndSettle(tester, find.text('Categories'));
+    await tapAndSettle(tester, find.text('Food'));
+    final seg = find.byType(ChoiceSegments<bool>);
+    expect(seg, findsOneWidget);
+    expect(find.descendant(of: seg, matching: find.text('Active')), findsOneWidget);
+    expect(find.descendant(of: seg, matching: find.text('Archived')), findsOneWidget);
+    expect(find.text('Hidden when adding entries'), findsOneWidget);
+    await tapAndSettle(tester, find.descendant(of: seg, matching: find.text('Archived')));
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Save'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await tester.pumpAndSettle();
+    expect(store.categories.firstWhere((c) => c.name == 'Food').archived, isTrue);
+  });
+
+  testWidgets('blocked save ticks heavy', (tester) async {
+    await openApp(tester);
+    await onboard(tester);
+    final log = captureHaptics(tester);
+    await tapAndSettle(tester, find.byTooltip('Add entry'));
+    log.clear();
+    await tapAndSettle(tester, find.widgetWithText(LucentButton, 'Save'));
+    expect(log, contains('HapticFeedbackType.heavyImpact'));
+    expect(find.text('Enter an amount greater than zero'), findsWidgets);
+  });
+}

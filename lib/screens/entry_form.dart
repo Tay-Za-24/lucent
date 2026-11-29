@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../data/models.dart';
 import '../money.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/controls.dart';
+import '../widgets/pixel.dart';
 import 'category_editor.dart';
 
 Future<void> openEntryForm(BuildContext context, {Entry? entry}) =>
@@ -104,9 +105,11 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     // Shown above the keyboard so it is never hidden (it used to appear only
     // at the bottom of the form, out of sight while typing).
     if (amountError != null || categoryError != null) {
+      fireHaptic(Haptic.heavy);
       _showError(amountError ?? categoryError!);
       return;
     }
+    fireHaptic(Haptic.medium);
     setState(() => _saving = true);
     try {
       await s.saveEntry(
@@ -124,7 +127,6 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       }
       return;
     }
-    HapticFeedback.selectionClick();
     if (!mounted) return;
     final now = DateTime.now();
     if (_date.year != now.year || _date.month != now.month) {
@@ -137,14 +139,14 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   }
 
   Future<void> _delete() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete this entry?'),
-        content: const Text('This can\u2019t be undone.'),
+    final ok = await showLucentDialog<bool>(
+      context,
+      builder: (ctx) => LucentDialog(
+        title: 'Delete this entry?',
+        content: Text('This can\u2019t be undone.', style: ctx.text.body),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+          LucentButton('Cancel', kind: KeycapKind.ghost, onPressed: () => Navigator.pop(ctx, false)),
+          LucentButton('Delete', kind: KeycapKind.primary, onPressed: () => Navigator.pop(ctx, true)),
         ],
       ),
     );
@@ -181,97 +183,110 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     final editing = widget.entry != null;
     return Scaffold(
       appBar: AppBar(
-        title: Text(editing ? 'Edit entry' : 'New entry'),
+        automaticallyImplyLeading: false,
+        leading: IconKeycap(
+          PixelIcons.chevronLeft,
+          tooltip: 'Back',
+          onPressed: () => Navigator.maybePop(context),
+        ),
+        title: Text(editing ? 'Edit entry' : 'New entry', style: t.title),
         actions: [
-          TextButton(onPressed: _saving ? null : _save, child: const Text('Save')),
           if (editing)
-            IconButton(
-              tooltip: 'Delete',
-              icon: const Icon(Icons.delete_outline),
-              onPressed: _delete,
+            Padding(
+              padding: const EdgeInsets.only(right: Space.s2),
+              child: IconKeycap(PixelIcons.trash, tooltip: 'Delete', onPressed: _delete),
             ),
         ],
       ),
       body: MaxWidth(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(Space.s4),
           children: [
-            SegmentedButton<Kind>(
-              segments: const [
-                ButtonSegment(value: Kind.expense, label: Text('Expense')),
-                ButtonSegment(value: Kind.income, label: Text('Income')),
+            ChoiceSegments<Kind>(
+              value: _kind,
+              onChanged: _setKind,
+              options: const [
+                ChoiceOption(Kind.expense, label: 'Expense'),
+                ChoiceOption(Kind.income, label: 'Income'),
               ],
-              selected: {_kind},
-              onSelectionChanged: (v) => _setKind(v.first),
             ),
-            const SizedBox(height: 24),
-            Text('Amount', style: t.caption),
-            const SizedBox(height: 8),
-            TextField(
+            const SizedBox(height: Space.s5),
+            LucentField(
+              label: 'Amount',
               controller: _amount,
               autofocus: !editing,
+              money: true,
+              prefix: s.currency.isEmpty ? null : s.currency,
+              hint: s.decimals > 0 ? '0.00' : '0',
               keyboardType: TextInputType.numberWithOptions(decimal: s.decimals > 0),
               inputFormatters: [AmountInputFormatter(s.decimals)],
-              style: t.displayAmount.copyWith(
-                color: _kind == Kind.income ? c.accent : c.ink,
-              ),
-              decoration: InputDecoration(
-                hintText: s.decimals > 0 ? '0.00' : '0',
-                hintStyle: t.displayAmount.copyWith(color: c.ink3),
-                prefixText: s.currency.isEmpty ? null : '${s.currency} ',
-                prefixStyle: t.headlineAmount.copyWith(color: c.ink2),
-                errorText: _amountError,
-              ),
+              error: _amountError,
               onChanged: (_) {
                 if (_amountError != null) setState(() => _amountError = null);
               },
             ),
-            const SizedBox(height: 24),
-            Text('Category', style: t.caption),
-            const SizedBox(height: 8),
+            const SizedBox(height: Space.s5),
+            Text('CATEGORY', style: t.label),
+            const SizedBox(height: Space.s2),
             Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: Space.s2,
+              runSpacing: Space.s2,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 for (final cat in cats)
-                  ChoiceChip(
-                    avatar: CategoryDot(cat),
-                    label: Text(cat.name),
+                  Keycap(
                     selected: _categoryId == cat.id,
-                    onSelected: (_) => setState(() {
+                    onPressed: () => setState(() {
                       _categoryId = cat.id;
                       _categoryError = null;
                     }),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CategoryDot(cat),
+                        const SizedBox(width: Space.s2),
+                        Flexible(child: Text(cat.name)),
+                      ],
+                    ),
                   ),
-                ActionChip(
-                  avatar: const Icon(Icons.add, size: 18),
-                  label: const Text('New'),
+                LucentButton(
+                  'Add category',
+                  kind: KeycapKind.ghost,
+                  icon: PixelIcons.plus,
                   onPressed: _newCategory,
                 ),
               ],
             ),
             if (_categoryError != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: Space.s2),
               Text(_categoryError!, style: t.caption.copyWith(color: c.over)),
             ],
-            const SizedBox(height: 24),
-            Text('Date', style: t.caption),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(alignment: Alignment.centerLeft),
-              onPressed: _pickDate,
-              icon: const Icon(Icons.calendar_today_outlined, size: 20),
-              label: Text(DateFormat('EEE, d MMM yyyy').format(_date)),
+            const SizedBox(height: Space.s5),
+            Text('DATE', style: t.label),
+            const SizedBox(height: Space.s2),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: LucentButton(
+                DateFormat('EEE, d MMM yyyy').format(_date),
+                icon: PixelIcons.calendar,
+                onPressed: _pickDate,
+              ),
             ),
-            const SizedBox(height: 24),
-            TextField(
+            const SizedBox(height: Space.s5),
+            LucentField(
+              label: 'Note',
               controller: _note,
               textCapitalization: TextCapitalization.sentences,
-              maxLines: null,
-              decoration: const InputDecoration(labelText: 'Note (optional)'),
+              maxLines: 3,
             ),
-            const SizedBox(height: 32),
-            FilledButton(onPressed: _saving ? null : _save, child: const Text('Save')),
+            const SizedBox(height: Space.s6),
+            LucentButton(
+              'Save',
+              kind: KeycapKind.primary,
+              haptic: Haptic.none,
+              expand: true,
+              onPressed: _saving ? null : _save,
+            ),
           ],
         ),
       ),
