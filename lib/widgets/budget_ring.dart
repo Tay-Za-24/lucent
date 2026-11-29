@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../data/store.dart';
-import '../money.dart';
 import '../theme.dart';
 import 'common.dart';
 
@@ -24,7 +23,7 @@ class BudgetRing extends StatelessWidget {
     final spent = lines.where((l) => l.spent > 0).toList()
       ..sort((a, b) => b.spent.compareTo(a.spent));
     final total = spent.fold<int>(0, (a, l) => a + l.spent);
-    String fmt(int v) => formatMoney(v, s.currency, s.decimals);
+    String fmt(int v) => shownMoney(s, v);
     final segments = [
       for (final l in spent) _Segment(l.spent / total, c.category(l.category.color)),
     ];

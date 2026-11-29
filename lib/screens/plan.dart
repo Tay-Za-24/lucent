@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../data/plan.dart';
-import '../money.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'amount_editor.dart';
@@ -77,7 +76,7 @@ class _PlanScreenState extends State<PlanScreen> {
     final cur = s.currentMonth;
     final month = _month!;
     final plan = _plan;
-    String fmt(int v) => formatMoney(v, s.currency, s.decimals);
+    String fmt(int v) => shownMoney(s, v);
 
     Widget row(PlanRow r) => ListTile(
           leading: CategoryDot(r.category),
@@ -165,7 +164,7 @@ class _PlanScreenState extends State<PlanScreen> {
                     ),
                   ),
                   gp.needsIncome
-                      ? Text(goalLabel(gp.goal, s.currency, s.decimals), style: t.caption)
+                      ? Text(goalLabel(s, gp.goal), style: t.caption)
                       : MoneyText(gp.target, style: t.bodyAmount),
                 ],
               ),

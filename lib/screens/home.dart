@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../money.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'goal_editor.dart';
@@ -18,7 +17,20 @@ class HomeScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 96),
       children: [
-        const MonthTitle(),
+        Row(
+          children: [
+            const Expanded(child: MonthTitle()),
+            Padding(
+              padding: const EdgeInsets.only(top: 12, right: 8),
+              child: IconButton(
+                key: const Key('toggle-amounts'),
+                icon: Icon(s.hideAmounts ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                tooltip: s.hideAmounts ? 'Show amounts' : 'Hide amounts',
+                onPressed: () => s.setHideAmounts(!s.hideAmounts),
+              ),
+            ),
+          ],
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
           child: Text('Net', style: t.caption),
@@ -52,7 +64,7 @@ class HomeScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
             child: Text(
-              'of ${formatMoney(e, s.currency, s.decimals)} expected',
+              'of ${shownMoney(s, e)} expected',
               key: const Key('expected-in'),
               style: t.caption,
             ),

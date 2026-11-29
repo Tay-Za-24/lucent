@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../data/store.dart';
-import '../money.dart';
 import '../theme.dart';
 import '../widgets/budget_ring.dart';
 import '../widgets/common.dart';
@@ -55,8 +54,8 @@ class BudgetsScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
             child: Text(
-              '${formatMoney(totalSpent, s.currency, s.decimals)} of '
-              '${formatMoney(totalLimit, s.currency, s.decimals)} spent',
+              '${shownMoney(s, totalSpent)} of '
+              '${shownMoney(s, totalLimit)} spent',
               style: t.caption,
             ),
           ),

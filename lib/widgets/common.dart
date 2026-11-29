@@ -21,6 +21,19 @@ class StoreScope extends InheritedNotifier<AppStore> {
       context.getInheritedWidgetOfExactType<StoreScope>()!.notifier!;
 }
 
+/// What an amount shows as while amounts are hidden.
+const hiddenAmount = '\u2022\u2022\u2022\u2022\u2022';
+
+/// [formatMoney], or a mask when the store hides amounts.
+String shownMoney(AppStore s, int minor, {bool plus = false}) {
+  if (!s.hideAmounts) return formatMoney(minor, s.currency, s.decimals, plus: plus);
+  return s.currency.isEmpty ? hiddenAmount : '${s.currency} $hiddenAmount';
+}
+
+/// A percentage of income, or a mask when the store hides amounts.
+String shownPercent(AppStore s, int percent) =>
+    s.hideAmounts ? '\u2022\u2022%' : '$percent%';
+
 /// Amount with the currency symbol rendered at ~60% size in the secondary color.
 class MoneyText extends StatelessWidget {
   const MoneyText(
@@ -44,7 +57,8 @@ class MoneyText extends StatelessWidget {
     final c = context.colors;
     final base = style.copyWith(color: color ?? style.color);
     final big = (style.fontSize ?? 16) >= 28;
-    final sign = minor < 0 ? minus : (plus ? '+' : '');
+    final hidden = s.hideAmounts;
+    final sign = hidden ? '' : (minor < 0 ? minus : (plus ? '+' : ''));
     final sym = s.currency;
     return Text.rich(
       TextSpan(
@@ -61,14 +75,14 @@ class MoneyText extends StatelessWidget {
                     )
                   : null,
             ),
-          TextSpan(text: formatNumber(minor, s.decimals)),
+          TextSpan(text: hidden ? hiddenAmount : formatNumber(minor, s.decimals)),
         ],
       ),
       style: base,
       textAlign: textAlign,
       maxLines: 1,
       softWrap: false,
-      semanticsLabel: formatMoney(minor, sym, s.decimals, plus: plus),
+      semanticsLabel: hidden ? 'Amount hidden' : formatMoney(minor, sym, s.decimals, plus: plus),
     );
   }
 }
@@ -138,7 +152,7 @@ class BudgetRow extends StatelessWidget {
     final c = context.colors;
     final t = context.text;
     final limit = line.limit;
-    String fmt(int v) => formatMoney(v, s.currency, s.decimals);
+    String fmt(int v) => shownMoney(s, v);
     final String? caption = limit != null
         ? '${fmt(line.spent)} of ${fmt(limit)} spent'
         : (line.spent > 0 ? '${fmt(line.spent)} spent' : null);
@@ -267,9 +281,9 @@ class MaxWidth extends StatelessWidget {
 }
 
 /// Short description of a goal, e.g. "K 200,000 a month" or "20% of income".
-String goalLabel(SavingsGoal g, String currency, int decimals) => g.kind == GoalKind.amount
-    ? '${formatMoney(g.value, currency, decimals)} a month'
-    : '${g.value}% of income';
+String goalLabel(AppStore s, SavingsGoal g) => g.kind == GoalKind.amount
+    ? '${shownMoney(s, g.value)} a month'
+    : '${shownPercent(s, g.value)} of income';
 
 /// Saved this month (income minus expenses) against the savings goal:
 /// title and "saved of target" on the left, what's left to go on the right,
@@ -285,11 +299,11 @@ class GoalRow extends StatelessWidget {
     final c = context.colors;
     final t = context.text;
     final p = progress;
-    String fmt(int v) => formatMoney(v, s.currency, s.decimals);
+    String fmt(int v) => shownMoney(s, v);
     final caption = p.needsIncome
-        ? '${goalLabel(p.goal, s.currency, s.decimals)} \u00b7 add income to work it out'
+        ? '${goalLabel(s, p.goal)} \u00b7 add income to work it out'
         : '${fmt(p.saved)} of ${fmt(p.target)} saved'
-              '${p.goal.kind == GoalKind.percent ? ' \u00b7 ${p.goal.value}% of income' : ''}';
+              '${p.goal.kind == GoalKind.percent ? ' \u00b7 ${shownPercent(s, p.goal.value)} of income' : ''}';
     final String status;
     final TextStyle statusStyle;
     if (p.needsIncome) {

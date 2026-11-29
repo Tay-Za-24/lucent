@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../data/models.dart';
 import '../data/store.dart';
-import '../money.dart';
 import '../theme.dart';
 import '../version.dart';
 import '../widgets/common.dart';
@@ -55,7 +54,7 @@ class SettingsScreen extends StatelessWidget {
         ListTile(
           title: const Text('Savings goal'),
           trailing: Text(
-            s.goal == null ? 'Off' : goalLabel(s.goal!, s.currency, s.decimals),
+            s.goal == null ? 'Off' : goalLabel(s, s.goal!),
             style: t.bodyAmount,
           ),
           onTap: () => showGoalEditor(context),
@@ -193,7 +192,7 @@ class CategoryList extends StatelessWidget {
                 ? const Text('Archived')
                 : s.bases[c.id] == null
                     ? null
-                    : Text('Usually ${formatMoney(s.bases[c.id]!, s.currency, s.decimals)} a month'),
+                    : Text('Usually ${shownMoney(s, s.bases[c.id]!)} a month'),
             trailing: const Icon(Icons.edit_outlined, size: 20),
             onTap: () => showCategoryEditor(context, existing: c),
           ),

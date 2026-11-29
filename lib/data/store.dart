@@ -31,6 +31,7 @@ class AppStore extends ChangeNotifier {
   bool onboarded = false;
   String currency = 'K';
   int decimals = 0;
+  bool hideAmounts = false;
   ThemeMode themeMode = ThemeMode.system;
   BudgetDisplay budgetDisplay = BudgetDisplay.bars;
 
@@ -71,6 +72,7 @@ class AppStore extends ChangeNotifier {
     final m = {for (final r in rows) r['key'] as String: r['value'] as String};
     onboarded = m['onboarded'] == '1';
     currency = m['currency'] ?? 'K';
+    hideAmounts = m['hide_amounts'] == '1';
     decimals = int.tryParse(m['decimals'] ?? '') ?? 0;
     themeMode = ThemeMode.values.firstWhere(
       (t) => t.name == m['theme'],
@@ -112,6 +114,12 @@ class AppStore extends ChangeNotifier {
     decimals = d;
     await _setSetting('decimals', '$d');
     await _loadMonth();
+  }
+
+  Future<void> setHideAmounts(bool v) async {
+    hideAmounts = v;
+    await _setSetting('hide_amounts', v ? '1' : '0');
+    notifyListeners();
   }
 
   Future<void> setBudgetDisplay(BudgetDisplay d) async {

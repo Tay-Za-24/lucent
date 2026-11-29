@@ -24,7 +24,7 @@ Future<String?> laterChangeNote(
   }
   final amountText = later.first.amount == null
       ? 'no amount'
-      : formatMoney(later.first.amount!, s.currency, s.decimals);
+      : shownMoney(s, later.first.amount!);
   return 'This replaces the change to $amountText planned from $first.';
 }
 
@@ -141,10 +141,10 @@ Future<void> showAmountEditor(
             );
             final rest = total! - used;
             final text = rest > 0
-                ? 'Not split yet ${formatMoney(rest, s.currency, s.decimals)}'
+                ? 'Not split yet ${shownMoney(s, rest)}'
                 : rest == 0
                 ? 'Fully split'
-                : 'Over by ${formatMoney(-rest, s.currency, s.decimals)}';
+                : 'Over by ${shownMoney(s, -rest)}';
             return Text(
               text,
               key: const Key('split-remainder'),
@@ -271,7 +271,7 @@ Future<void> showAmountEditor(
                         if (ctx.mounted) Navigator.pop(ctx);
                       },
                       child: Text(
-                        'Use usual (${usualAmount == null ? 'none' : formatMoney(usualAmount, s.currency, s.decimals)})',
+                        'Use usual (${usualAmount == null ? 'none' : shownMoney(s, usualAmount)})',
                       ),
                     ),
                 ],
