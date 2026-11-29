@@ -87,7 +87,7 @@ v1 is distributed by direct install (APK, sideloaded IPA, unsigned Mac app, unsi
 | **Transactions** | List grouped by day with daily totals. Filters: type, category, date range, text search in notes. Swipe to delete (with undo snackbar). |
 | **Add / Edit Transaction** | Expense/Income toggle, large amount entry (formats in minor units as you type), category list, date (defaults to today), note, "Repeat…" shortcut that creates a recurring rule. |
 | **Categories** | Separate expense and income lists; add, rename, change color, optional icon, reorder, archive (archived categories keep their history). The last active category of each kind can't be archived or deleted. |
-| **Budgets** | For the selected calendar month, each budgeted category shows limit, spent, left and a thin progress bar (color rules in §5.4). Past months are read-only views showing the limits that applied then. No carry-over: every month starts clean on the 1st. |
+| **Budgets** | For the selected calendar month, each budgeted category shows limit, spent, left and a thin progress bar (color rules in §5). Past months are read-only views showing the limits that applied then. No carry-over: every month starts clean on the 1st. |
 | **Edit Budget** | Set or clear a category's monthly limit. The change applies from the current month onward; limits continue month to month until changed. |
 | **Savings Goals** | Rows with name, saved/target, % complete, and target date plus "needed per month" if a date is set. |
 | **Goal Detail** | Progress bar, list of contributions (withdrawals as negative amounts), add contribution, edit goal, mark completed or archive. |
@@ -98,13 +98,13 @@ v1 is distributed by direct install (APK, sideloaded IPA, unsigned Mac app, unsi
 | **Receive** | "Ready to receive" with a QR code and this device's name; accept/decline an incoming offer; then Import Preview. Also reachable from Onboarding. |
 | **Import Preview** | Shared by LAN receive, file import and merge-restore. Counts of new / unchanged (skipped) / updated / deletions, category matches and merges, currency check, then Import or Cancel. |
 | **Backup & Restore** | Export encrypted backup (asks for a passphrase), last backup date, auto-backup (on/off, folder, passphrase, last run, keep last N), restore from file (Replace all or Merge). |
-| **Settings** | Currency, Appearance (System / Light / Dark), Bill reminders (on/off, reminder time, show amounts in notifications), Backups, device name, paired devices, about and licenses (includes the Inter font license), "Erase all data". |
+| **Settings** | Currency, Appearance (System / Light / Dark), Bill reminders (on/off, reminder time, show amounts in notifications), Backups, device name, paired devices, about and licenses (includes the font licenses), "Erase all data". |
 | **Paired Devices** | Trusted devices with name, platform and last-seen time; rename or remove (revoke trust). |
 
 ### 4.1 Category onboarding screen
 - **Title:** "Create your categories". **Subtitle:** "Add the ones you use. You can change them any time."
 - Two sections, **Expenses** and **Income**, each with an inline field ("Add an expense category", placeholder *e.g. Groceries*) and an Add button (Enter also adds). Placeholder text is only a hint; nothing is created unless the user types it.
-- Added categories appear as rows (color dot + name) with rename and remove. Colors are assigned automatically from the palette in §5.4 in rotation; the user can change them later.
+- Added categories appear as rows (color dot + name) with rename and remove. Colors are assigned automatically from the palette in §5 in rotation; the user can change them later.
 - Validation: name 1–40 characters after trimming, unique per kind (case-insensitive).
 - **Continue** is disabled until there is at least one expense and one income category; helper text says what's missing ("Add at least one income category").
 - New categories get ordinary random UUIDv7 IDs. There are no seeded or fixed-ID categories. Cross-device duplicates are handled by UUID and by merge (§9.6).
@@ -114,101 +114,15 @@ v1 is distributed by direct install (APK, sideloaded IPA, unsigned Mac app, unsi
 
 ## 5. Design guide
 
-**Direction:** clean, minimal, typographic. Neutral surfaces, one accent color, no gradients, almost no shadows. Amounts are the visual hero; everything else is quieter.
+The full design system (tokens, components, rules) lives in `docs/design-system/` (start with its `README.md`). In short:
 
-### 5.1 Principles
-1. **Numbers first.** The key figure on each screen (Net, amount being entered, left in a budget, goal progress) uses the Display role. Labels are small and secondary.
-2. **One accent.** A single blue is used for primary actions, selection, focus, progress fill and income. Everything else is neutral.
-3. **Flat.** No gradients anywhere (backgrounds, buttons, charts, progress bars). Sections are separated by whitespace and hairline dividers, not cards and shadows.
-4. **Quiet color for money.** Income and expense are told apart by sign and a subtle accent, never by loud red/green.
-5. **Generous whitespace.** When in doubt, add space instead of a divider.
-
-### 5.2 Typeface: Inter (bundled)
-- **Family:** **Inter** by Rasmus Andersson, **v4.1** (latest release as of 29 Sep 2026), licensed under the **SIL Open Font License 1.1**, which allows bundling in an app. Its OpenType features include **`tnum` (tabular numbers)**, which give every digit the same width, so amounts line up in columns and don't jitter while typing.
-- **Optical sizes:** Inter 4 ships **Inter Display** for large sizes (tighter, more refined at 28pt and up). Use Inter Display for amount roles ≥ 28pt and Inter for everything else. It's the same family, so the "one typeface" rule still holds.
-- **Bundle the files and never download at runtime** (the app is offline). From the official `Inter-4.1.zip` release, copy only these static files from `extras/ttf/`: `Inter-Regular.ttf`, `Inter-Medium.ttf`, `Inter-SemiBold.ttf`, `InterDisplay-Medium.ttf`, `InterDisplay-SemiBold.ttf`, plus `LICENSE.txt`. Declare them under `fonts:` in `pubspec.yaml` as families `Inter` (400/500/600) and `InterDisplay` (500/600). Static files are more predictable across platforms than the variable font. Do not use the `google_fonts` package's runtime fetching.
-- Register `LICENSE.txt` with Flutter's `LicenseRegistry` so it appears in About → Licenses (the OFL requires the license to travel with the font).
-- **Tabular numerals for all amounts:** every amount style sets `fontFeatures: [FontFeature.tabularFigures()]`. Put this in the text styles themselves, not per widget, so it can't be forgotten.
-- Only three weights are used: 400, 500, 600. No italics, no bold 700+.
-- Glyph fallback: currency symbols Inter lacks fall back to the platform font automatically. Test the symbols users are likely to enter (K, $, €, £, ¥, ₹, ฿, ₫, ₩).
-
-### 5.3 Type scale
-Sizes are logical pixels (pt on Apple, dp on Android). Line heights sit on a 4pt grid. Tracking is a starting point to tune by eye.
-
-| Role | Family / weight | Size / line height | Tracking | Numerals | Used for |
-|---|---|---|---|---|---|
-| **Display amount** | Inter Display SemiBold 600 | 40 / 48 | −0.8 | tabular | Home Net, amount being entered, goal saved |
-| **Headline amount** | Inter Display Medium 500 | 28 / 36 | −0.4 | tabular | "Left" on a budget, month totals in reports |
-| **Title** | Inter SemiBold 600 | 20 / 28 | −0.2 | — | Screen and section titles |
-| **Body** | Inter Regular 400 | 16 / 24 | 0 | proportional | Text, notes, list primary text |
-| **Body amount** | Inter Medium 500 | 16 / 24 | 0 | tabular | Amounts in list rows, In/Out/Saved row |
-| **Label** | Inter Medium 500 | 14 / 20 | +0.1 | tabular if numeric | Buttons, tabs, chips, field labels |
-| **Caption** | Inter Regular 400 | 13 / 18 | +0.1 | tabular if numeric | Dates, helper text, secondary info (secondary color) |
-
-Rules:
-- Nothing smaller than 13 in the UI (12 only for chart axis labels).
-- In the Display and Headline roles, render the currency symbol at ~60% size in the secondary text color, baseline-aligned, so the digits carry the weight.
-- Use a true minus sign "−" (U+2212), not a hyphen. Amounts are right-aligned in lists.
-- Never truncate an amount with an ellipsis. Scale the Display amount down to fit (down to Headline size), then wrap the label instead.
-- Implement the roles as a `ThemeExtension` (e.g. `LucentText.displayAmount`) instead of stretching Material's built-in text styles.
-- Date format: English, day-month order ("Tue, 29 Sep", "29 Sep 2026") to avoid US-style ambiguity.
-
-### 5.4 Color
-Mostly neutral backgrounds with one accent. Contrast ratios below were calculated against the background color of each theme (WCAG 2.x formula).
-
-| Token | Light | Dark | Use | Contrast (light / dark) |
-|---|---|---|---|---|
-| `background` | `#FAFAF9` | `#0F0F10` | App background | — |
-| `surface` | `#FFFFFF` | `#18181A` | Sheets, dialogs, input fields | — |
-| `textPrimary` | `#16161A` | `#F3F3F1` | Main text, expense amounts, Net | 17.3 / 17.2 |
-| `textSecondary` | `#5E5E66` | `#A3A3AB` | Labels, captions, currency symbol | 6.2 / 7.7 |
-| `textTertiary` | `#8A8A93` | `#76767F` | Disabled text only, never essential text | 3.3 / 4.3 |
-| `hairline` | `#E7E7E4` | `#2A2A2E` | Dividers, field outlines | decorative |
-| `track` | `#EDEDEA` | `#252528` | Progress bar track | decorative |
-| `accent` | `#2F5BD3` | `#8EA8FF` | Primary buttons, selection, focus ring, progress fill, income | 5.7 / 8.4 |
-| `onAccent` | `#FFFFFF` | `#0F0F10` | Text on accent buttons | 5.9 / 8.4 (on accent) |
-| `caution` | `#9A6200` | `#D8A64A` | Budget ≥ 80% used | 4.9 / 8.6 |
-| `over` | `#A8472C` | `#E58E73` | Budget exceeded (muted clay, not alarm red) | 5.6 / 7.7 |
-
-**Money colors:**
-- Expense: `textPrimary`, no sign in lists (context makes it clear); "−" where In and Out are mixed.
-- Income: "+" prefix in `accent`.
-- Saved: `textSecondary` with a "Saved" caption. Never styled as spending.
-- Net: `textPrimary`; a negative Net shows "−" and stays neutral (no red).
-
-**Budget bars:** 4pt tall, rounded ends, `accent` fill on `track`. At ≥ 80% the fill turns `caution`; above 100% it turns `over` and the text reads "Over by K 5,000". State is always also shown in text, never by color alone.
-
-**Category colors:** a fixed palette of 8 muted swatches with light/dark variants, each ≥ 4.3:1 against its background: slate `#4F72A8`/`#8FA9D6`, teal `#2F7F79`/`#6FB8B1`, olive `#6C7A2E`/`#A9B866`, ochre `#95701F`/`#D2AE5E`, clay `#A65A3F`/`#DE9679`, rose `#A34F6D`/`#D98FA9`, violet `#6E58A6`/`#AC9BDB`, graphite `#62666D`/`#A2A6AD`. They're used only for small dots and report bars. Store the palette index, not a hex value, so each theme picks its own variant.
-
-**Themes:** Light and Dark, following the system by default; Settings → Appearance overrides it. Disable Material 3's elevation tint (`surfaceTintColor: Colors.transparent`) so surfaces stay neutral.
-
-### 5.5 Space, shape and depth
-- **8pt spacing scale:** 4 (tight, inside components only), 8, 16, 24, 32, 48, 64. No other values.
-- Screen side margins 16 on phones, 24 on tablets and desktop. On wide windows, center content at max 720 wide.
-- List rows at least 56 tall. 24 between sections, 48 above a screen's first title on large screens.
-- **Hairline dividers:** Flutter's `BorderSide(width: 0)` draws a 1-physical-pixel line. Use it for list separators, inset 16 from the leading edge.
-- **Corners:** 8 for buttons and inputs, 12 for sheets and dialogs. Lists are flat (no cards).
-- **Shadows:** none on in-page content. Only floating layers (bottom sheets, menus, the "+" button) get one soft, low shadow in light mode. In dark mode, use the lighter `surface` color instead of a shadow.
-- **Icons:** one outlined icon style at 20–24, `textSecondary` by default. Icons support labels; they never replace them.
-
-### 5.6 Motion
-- Durations 150–250 ms with standard ease-out curves. No bounce, spring overshoot, parallax or confetti.
-- Platform-default page transitions (Cupertino on iOS/macOS, Material on Android/Windows).
-- Progress bars animate their fill once when they appear (≈200 ms). Numbers never "count up"; changed amounts cross-fade.
-- A light selection haptic on saving an entry (phones only).
-- When the OS asks for reduced motion (`MediaQuery.disableAnimations`), all motion becomes instant.
-
-### 5.7 Accessibility
-- **Contrast:** body text ≥ 4.5:1, large text and meaningful UI parts (progress fill, focus ring, field outlines when they're the only affordance) ≥ 3:1. The token table above meets this. Add a unit test that recomputes contrast for every token pair so a later palette tweak can't regress it.
-- **Text scaling:** respect the system text size (iOS Dynamic Type, Android font size, Windows text scaling) via `MediaQuery.textScaler`. Never disable it. Layouts must work at 200%: rows grow taller, amounts move below labels instead of truncating, and the Display amount may cap its own scale at 1.6×. Golden tests at 1.0×, 1.3× and 2.0× in both themes.
-- **Bold text:** when the OS requests bold text (`MediaQuery.boldText`), step each role up one weight.
-- **Targets:** at least 48×48 dp (Android/Windows) and 44×44 pt (Apple).
-- **Screen readers:** give every amount a semantic label that includes its meaning ("Expense, 12,000", "Food budget: 45,000 of 60,000 spent, 15,000 left"). Charts get a text summary. Status is never conveyed by color alone.
-- **Keyboard (desktop):** full tab navigation, visible 2pt `accent` focus ring, Enter to save, Esc to cancel, Ctrl/Cmd+N for a new entry.
-
-### 5.8 Copy
-- Plain, short, English. Sentence case. "Left", not "Remaining balance available".
-- All user-facing strings live in **one file**, `lib/l10n/app_en.arb`, and are generated with Flutter's `gen-l10n` (`flutter_localizations` from the SDK). No hard-coded strings in widgets. Adding a language later means adding one `.arb` file.
+- **Themes:** Obsidian (dark) and Quartz (light), following the phone by default; Settings overrides it.
+- **Accent:** Fluorite, the single accent colour, used for actions, selection, focus, progress and income.
+- **Fonts:** Geist Mono (amounts and data), Geist (reading text) and Departure Mono (pixel labels), all bundled and never downloaded; their OFL/MIT licences are registered with the licence page.
+- **Keycaps and haptics:** buttons and keys are pixel keycaps that press down; each press type maps to one haptic (light tick, selection click, heavier tick for save and delete) as set out in the design system.
+- **Motion:** stepped (frame-by-frame, no easing or bounce); everything becomes instant when the phone asks for reduced motion.
+- **Hidden amounts:** with amounts hidden, every figure is replaced by a pixel mask of the same width.
+- **Accessibility:** text at least 4.5:1 contrast, touch targets at least 44px, and labels never rely on colour alone.
 
 ---
 
@@ -265,7 +179,7 @@ Rules:
 
 **`books`**: `name TEXT`, `kind TEXT` (`private` in v1; `shared` reserved for v2), `sort_order INTEGER`, + metadata (`book_id` = self). v1 has **one hidden default book**, created on first launch with the deterministic ID from 7.4, so every install's default book has the same ID and sent data lands in it without remapping. The UI never shows books in v1. Multiple books arrive in v2.
 
-**`categories`**: `name TEXT`, `kind TEXT` (`expense`|`income`), `icon TEXT NULL`, `color_index INTEGER` (0–7, palette in §5.4), `sort_order INTEGER`, `archived INTEGER(0/1)`, `merged_into TEXT NULL` (FK → categories; set when this category was merged into another, see 9.6), + metadata. **No seeded categories**: all are user-created with UUIDv7 IDs. Invariant: at least one active (non-archived, non-deleted) category of each kind.
+**`categories`**: `name TEXT`, `kind TEXT` (`expense`|`income`), `icon TEXT NULL`, `color_index INTEGER` (0–7, palette in §5), `sort_order INTEGER`, `archived INTEGER(0/1)`, `merged_into TEXT NULL` (FK → categories; set when this category was merged into another, see 9.6), + metadata. **No seeded categories**: all are user-created with UUIDv7 IDs. Invariant: at least one active (non-archived, non-deleted) category of each kind.
 
 **`transactions`**
 
@@ -541,7 +455,7 @@ Versions confirmed on pub.dev on 27 Sep 2026; entries marked † checked on 29 S
 | `fl_chart` | 1.2.0 | Bar charts for reports (flat styling, no gradients) |
 | `flutter_riverpod` | 3.4.3 | State management (a suggestion; any mainstream option works) |
 
-Removed since the first draft: `local_auth` (no app lock). HTTPS server/client, TLS and gzip use `dart:io`. Fonts are bundled assets (§5.2), not a package.
+Removed since the first draft: `local_auth` (no app lock). HTTPS server/client, TLS and gzip use `dart:io`. Fonts are bundled assets (§5), not a package.
 
 ---
 
@@ -646,9 +560,9 @@ Property-based tests for recurrence (month ends, leap years, intervals) and for 
 | D1 | Name and identifiers | **Lucent.** Package/bundle ID `app.lucent.budget`; mDNS `_lucent._tcp`; URI `lucent://`; files `.lucent` (magic `LCNT`, format `lucent-bundle`). | Header, §9.3, §9.4, §9.6–9.7, §10.3, §12.1 |
 | D2 | Budget month | Calendar months, reset on the 1st. Past months persist and are browsable. | §4, §7.1, §7.6 |
 | D3 | Recurring default | Auto-post by default; "Ask me first" available per rule. | §4, §7.3, §8.1 |
-| D4 | Language | English only in v1; all strings in one `app_en.arb` file. | §5.8, §11 |
+| D4 | Language | English only in v1; all strings in one `app_en.arb` file. | §5, §11 |
 | D5 | Distribution | Direct install only, no app stores: APK (Android), sideloaded unsigned IPA via AltStore/SideStore/Xcode with a free Apple ID (7-day expiry, 3-app limit), ad-hoc signed Mac app (Gatekeeper "Open Anyway"), unsigned Windows installer (SmartScreen "Run anyway"). | §12.2 |
-| D6 | Savings | Contributions show as a separate **Saved** line, not spending. Net = In − Out − Saved. | §4, §5.4, §7.6 |
+| D6 | Savings | Contributions show as a separate **Saved** line, not spending. Net = In − Out − Saved. | §4, §5, §7.6 |
 | D7 | Carry-over | None in v1; each month starts clean. Carry-over listed as future. | §7.6, §13 |
 | D8 | Books | One hidden default book (deterministic ID) in v1; multiple books in v2. | §7.3, §7.4, §13 |
 | D9 | Security | **No biometric/PIN lock.** DB key held in the OS keystore/Keychain only; no DB passphrase. | §9.8, §10.2, §11 |
@@ -658,4 +572,4 @@ Property-based tests for recurrence (month ends, leap years, intervals) and for 
 | D13 | Entry details | Amount, category, date, note only. No payee, tags, splits or attachments (receipt photos maybe later). | §2, §13 |
 | D14 | Categories | **No default categories.** Onboarding requires the user to create at least one expense and one income category. Fixed-ID starter categories removed; dedupe via UUIDs plus name-match merge with `merged_into`. | §4.1, §7.3, §7.4, §9.6 |
 | D15 | Repository | Public GitHub repo (free standard Actions runners). Nothing secret is ever committed; v1 CI uses no secrets. | §12.3, §12.4 |
-| D16 | Design | Clean, minimal, flat; Inter (bundled) with tabular numerals; light and dark themes; one accent. | §5 |
+| D16 | Design | Clean, minimal, flat; Geist, Geist Mono and Departure Mono (bundled); light and dark themes; one accent. | §5 |

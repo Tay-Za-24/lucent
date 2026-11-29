@@ -2,7 +2,9 @@
 
 A minimal, private budget tracker for Android. Everything you enter stays on your phone; the app never uses the internet (the release app doesn't even ask for internet permission).
 
-## What the app does (version 0.6.0)
+## What the app does (version 0.7.0)
+
+**New in 0.7.0:** New look: Fluorite on Obsidian and Quartz, pixel details, keycaps you can feel.
 
 **New in 0.6.0:** you can split a category's planned amount into named parts (planning only), and an eye button at the top of Home hides every amount in the app.
 
@@ -40,7 +42,9 @@ A minimal, private budget tracker for Android. Everything you enter stays on you
 | `.gitignore` | Tells git which files never to save online (build output, signing keys, passwords). |
 | `.metadata` | Bookkeeping file Flutter creates. Leave it alone. |
 | `assets/brand/` | The Lucent logo: `logo-source.png` (original artwork), `logo.svg` (embeds that artwork), `logo-1024.png` (exact copy) and `logo-256.png` (used on the welcome and Licenses screens). `crystal.svg` / `crystal-1024.png` are silhouette references for themed icons. |
-| `assets/fonts/` | The Inter typeface files (official v4.1 release) and their licence. They're packed inside the app, so nothing is downloaded. |
+| `assets/fonts/` | The Geist, Geist Mono and Departure Mono font files and their licences. They're packed inside the app, so nothing is downloaded. |
+| `docs/design-system/` | The design system: colour and type tokens, components and rules for the pixel look. |
+| `tool/screenshots_test.dart` | Renders the main screens in both themes to `build/screenshots/` (run `flutter test tool/screenshots_test.dart`). |
 | `lib/` | **The app itself** (all the Dart code). |
 | `lib/main.dart` | Starting point: opens the database, registers the font licence, picks light/dark theme, and shows setup or the main screens. |
 | `lib/theme.dart` | The look: colors for light and dark mode, and the text sizes/weights (large amount, title, body, caption). All amounts use equal-width digits so they line up. |
