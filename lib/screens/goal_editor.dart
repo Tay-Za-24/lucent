@@ -40,6 +40,7 @@ Future<void> showGoalEditor(BuildContext context) {
               return setState(() => error = 'Enter a percentage from 1 to 100');
             }
           }
+          fireHaptic(Haptic.medium);
           await s.setGoal(SavingsGoal(kind, v));
           if (ctx.mounted) Navigator.pop(ctx);
         }
@@ -91,7 +92,7 @@ Future<void> showGoalEditor(BuildContext context) {
                 prefix: kind == GoalKind.amount && s.currency.isNotEmpty
                     ? s.currency
                     : null,
-                hint: kind == GoalKind.percent ? '%' : null,
+                suffix: kind == GoalKind.percent ? '%' : null,
                 error: error,
                 keyboardType: TextInputType.numberWithOptions(
                   decimal: kind == GoalKind.amount && s.decimals > 0,

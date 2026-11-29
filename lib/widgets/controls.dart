@@ -388,6 +388,8 @@ class LucentField extends StatefulWidget {
     this.helper,
     this.error,
     this.prefix,
+    this.suffix,
+    this.textColor,
     this.hint,
     this.autofocus = false,
     this.keyboardType,
@@ -406,6 +408,8 @@ class LucentField extends StatefulWidget {
   final String? helper;
   final String? error;
   final String? prefix;
+  final String? suffix;
+  final Color? textColor;
   final String? hint;
   final bool autofocus;
   final TextInputType? keyboardType;
@@ -459,7 +463,8 @@ class _LucentFieldState extends State<LucentField> {
         : _node.hasFocus
         ? BorderSide(color: c.accent, width: 2)
         : BorderSide(color: c.lineStrong);
-    final style = widget.money ? text.bodyAmount : text.item;
+    var style = widget.money ? text.bodyAmount : text.item;
+    if (widget.textColor != null) style = style.copyWith(color: widget.textColor);
     final below = widget.error ?? widget.helper;
 
     return Column(
@@ -520,6 +525,13 @@ class _LucentFieldState extends State<LucentField> {
                         ),
                       ),
                     ),
+                    if (widget.suffix != null) ...[
+                      const SizedBox(width: Space.s2),
+                      Text(
+                        widget.suffix!,
+                        style: style.copyWith(color: c.ink2),
+                      ),
+                    ],
                   ],
                 ),
               ),

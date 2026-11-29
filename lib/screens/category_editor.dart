@@ -63,6 +63,7 @@ Future<void> showCategoryEditor(BuildContext context,
             return;
           }
         }
+        fireHaptic(Haptic.medium);
         final String id;
         if (existing == null) {
           id = (await s.addCategory(n, k, color)).id;
@@ -153,8 +154,6 @@ Future<void> showCategoryEditor(BuildContext context,
             Text('COLOR', style: t.label),
             const SizedBox(height: Space.s2),
             Wrap(
-              spacing: Space.s2,
-              runSpacing: Space.s2,
               children: [
                 for (var i = 0; i < 8; i++)
                   Semantics(
@@ -167,12 +166,18 @@ Future<void> showCategoryEditor(BuildContext context,
                         fireHaptic(Haptic.light);
                         setState(() => color = i);
                       },
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: c.category(i),
-                          border: color == i ? Border.all(color: c.ink, width: 2) : null,
+                      child: SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Center(
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: c.category(i),
+                              border: color == i ? Border.all(color: c.ink, width: 2) : null,
+                            ),
+                          ),
                         ),
                       ),
                     ),

@@ -21,22 +21,58 @@ void main() {
   });
 
   testWidgets('category chips are keycaps', (tester) async {
+    final store = await openApp(tester);
+    await onboard(tester);
+    await tester.runAsync(() => store.addCategory('Rent', Kind.expense, 3));
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, find.byTooltip('Add entry'));
+    expect(find.ancestor(of: find.text('Food'), matching: find.byType(Keycap)), findsOneWidget);
+    Finder selected() => find.byWidgetPredicate((w) => w is Keycap && w.selected);
+    Finder selectedSemantics() => find.descendant(
+          of: selected(),
+          matching: find.byWidgetPredicate((w) => w is Semantics && w.properties.selected == true),
+        );
+    expect(selected(), findsNothing);
+    await tapAndSettle(tester, find.text('Food'));
+    expect(selected(), findsOneWidget);
+    expect(find.descendant(of: selected(), matching: find.text('Food')), findsOneWidget);
+    expect(selectedSemantics(), findsOneWidget);
+    await tapAndSettle(tester, find.text('Rent'));
+    expect(selected(), findsOneWidget);
+    expect(find.descendant(of: selected(), matching: find.text('Rent')), findsOneWidget);
+    expect(find.descendant(of: selected(), matching: find.text('Food')), findsNothing);
+    expect(selectedSemantics(), findsOneWidget);
+  });
+
+  testWidgets('valid category and goal saves tick medium once', (tester) async {
     await openApp(tester);
     await onboard(tester);
-    await tapAndSettle(tester, find.byTooltip('Add entry'));
-    final food = find.ancestor(of: find.text('Food'), matching: find.byType(Keycap));
-    expect(food, findsOneWidget);
-    // Food is the only expense category, so it is pre-selected.
-    final selected = find.byWidgetPredicate((w) => w is Keycap && w.selected);
-    expect(selected, findsOneWidget);
-    expect(find.descendant(of: selected, matching: find.text('Food')), findsOneWidget);
-    expect(
-      find.descendant(
-        of: selected,
-        matching: find.byWidgetPredicate((w) => w is Semantics && w.properties.selected == true),
-      ),
-      findsOneWidget,
-    );
+    final log = captureHaptics(tester);
+    int medium() => log.where((h) => h == 'HapticFeedbackType.mediumImpact').length;
+    Future<void> save() async {
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Save'));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pumpAndSettle();
+    }
+
+    await tapAndSettle(tester, nav('Settings'));
+    await tapAndSettle(tester, find.text('Categories'));
+    await tapAndSettle(tester, find.byTooltip('Add category'));
+    await tester.enterText(field('Name'), 'Rent');
+    log.clear();
+    await save();
+    expect(medium(), 1);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, nav('Home'));
+    await tapAndSettle(tester, find.text('Set goal'));
+    await tester.enterText(find.byKey(const Key('goal-value')), '5000');
+    log.clear();
+    await save();
+    expect(medium(), 1);
   });
 
   testWidgets('archive is a choice', (tester) async {

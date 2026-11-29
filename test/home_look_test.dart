@@ -51,6 +51,7 @@ void main() {
     final store = await openApp(tester);
     await onboard(tester);
     final salary = store.activeCategories(Kind.income).first.id;
+    haptics.clear(); // only count haptics after setup
     await tester.runAsync(() async {
       await store.saveEntry(
           kind: Kind.income, amount: 100000, categoryId: salary, date: DateTime.now());

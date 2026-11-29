@@ -216,6 +216,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
               controller: _amount,
               autofocus: !editing,
               money: true,
+              textColor: _kind == Kind.income ? c.accent : null,
               prefix: s.currency.isEmpty ? null : s.currency,
               hint: s.decimals > 0 ? '0.00' : '0',
               keyboardType: TextInputType.numberWithOptions(decimal: s.decimals > 0),
