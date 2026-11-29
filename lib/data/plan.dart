@@ -4,13 +4,29 @@ library;
 import 'goal.dart';
 import 'models.dart';
 
+/// One named piece of a category's planned amount.
+typedef BudgetPart = ({String name, int amount});
+
+const maxPartName = 40;
+
+/// Why [name] is not a valid part name (null = fine).
+String? partNameError(String name) {
+  final n = name.trim();
+  if (n.isEmpty) return 'Enter a name';
+  if (n.length > maxPartName) return 'Up to $maxPartName characters';
+  return null;
+}
+
 /// One category's planned amount for a month. [own] = it comes from a
 /// month-only row (not from the usual amount).
 class PlanRow {
-  PlanRow(this.category, this.amount, {required this.own});
+  PlanRow(this.category, this.amount, {required this.own, this.parts = const []});
   final Category category;
   final int? amount;
   final bool own;
+
+  /// The split of [amount], in order. Never summed into totals.
+  final List<BudgetPart> parts;
 }
 
 class MonthPlan {

@@ -5,7 +5,8 @@ import 'package:sqflite/sqflite.dart';
 ///  1: 0.1.0 / 0.2.0 (settings, categories, entries, budgets)
 ///  2: 0.3.0 adds savings_goals
 ///  3: budgets gain a scope (base = usual amount, month = own amount)
-const dbVersion = 3;
+///  4: budget_parts (a named split of a budget amount)
+const dbVersion = 4;
 
 /// Opens (and on first run creates) the local SQLite database file.
 /// Older files are upgraded step by step, keeping all existing data.
@@ -22,10 +23,12 @@ Future<Database> openLucentDb({String? path, int version = dbVersion}) async {
         await db.execute('DROP TABLE budgets');
         await _createBudgetsV3(db);
       }
+      if (v >= 4) await _createPartsV4(db);
     },
     onUpgrade: (db, from, to) async {
       if (from < 2 && to >= 2) await _createV2(db);
       if (from < 3 && to >= 3) await _upgradeV3(db);
+      if (from < 4 && to >= 4) await _createPartsV4(db);
     },
   );
 }
@@ -49,6 +52,17 @@ Future<void> _createBudgetsV3(DatabaseExecutor db) => db.execute('''
     amount INTEGER,
     scope TEXT NOT NULL DEFAULT 'base' CHECK (scope IN ('base','month')),
     UNIQUE (category_id, month, scope)
+  )''');
+
+/// v4: a budget row can carry a named split. Parts belong to the row the
+/// amount comes from and are removed with it.
+Future<void> _createPartsV4(DatabaseExecutor db) => db.execute('''
+  CREATE TABLE budget_parts (
+    id TEXT PRIMARY KEY,
+    budget_id TEXT NOT NULL REFERENCES budgets(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    amount INTEGER NOT NULL CHECK (amount > 0),
+    position INTEGER NOT NULL
   )''');
 
 /// Old rows keep their meaning: they become base rows.

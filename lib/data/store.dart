@@ -102,6 +102,7 @@ class AppStore extends ChangeNotifier {
       await _db.transaction((txn) async {
         await txn.rawUpdate('UPDATE entries SET amount = MAX(1, $sqlAmount)');
         await txn.rawUpdate('UPDATE budgets SET amount = $sqlAmount WHERE amount IS NOT NULL');
+        await txn.rawUpdate('UPDATE budget_parts SET amount = MAX(1, $sqlAmount)');
         await txn.rawUpdate(
           "UPDATE savings_goals SET value = MAX(1, ${sqlAmount.replaceAll('amount', 'value')}) "
           "WHERE kind = 'amount'",
@@ -326,26 +327,70 @@ class AppStore extends ChangeNotifier {
   }
 
   /// Per category for month [key]: the base in effect (latest base row at or
-  /// before it, null row = none) and the month-only rows at exactly [key].
-  Future<({Map<String, int?> bases, Map<String, int?> own})> _resolve(String key) async {
-    final rows = await _db.query('budgets', where: 'month <= ?', whereArgs: [key], orderBy: 'month');
+  /// before it, null row = none), the month-only rows at exactly [key], and
+  /// the id of the row each category's amount resolves to (own beats base).
+  Future<({Map<String, int?> bases, Map<String, int?> own, Map<String, String> rowIds})> _resolve(
+    String key, [
+    DatabaseExecutor? exec,
+  ]) async {
+    final rows = await (exec ?? _db).query(
+      'budgets',
+      where: 'month <= ?',
+      whereArgs: [key],
+      orderBy: 'month',
+    );
     final bases = <String, int?>{};
     final own = <String, int?>{};
+    final baseIds = <String, String>{};
+    final ownIds = <String, String>{};
     for (final r in rows) {
       final id = r['category_id'] as String;
       if (r['scope'] == 'base') {
         bases[id] = r['amount'] as int?;
+        baseIds[id] = r['id'] as String;
       } else if (r['month'] == key) {
         own[id] = r['amount'] as int?;
+        ownIds[id] = r['id'] as String;
       }
     }
-    return (bases: bases, own: own);
+    return (bases: bases, own: own, rowIds: {...baseIds, ...ownIds});
+  }
+
+  Future<Map<String, List<BudgetPart>>> _partsByRow(
+    DatabaseExecutor exec,
+    Iterable<String> rowIds,
+  ) async {
+    final ids = rowIds.toList();
+    final out = <String, List<BudgetPart>>{};
+    if (ids.isEmpty) return out;
+    final rows = await exec.query(
+      'budget_parts',
+      where: 'budget_id IN (${List.filled(ids.length, '?').join(',')})',
+      whereArgs: ids,
+      orderBy: 'position',
+    );
+    for (final r in rows) {
+      (out[r['budget_id'] as String] ??= []).add((
+        name: r['name'] as String,
+        amount: r['amount'] as int,
+      ));
+    }
+    return out;
+  }
+
+  /// The split in effect for [categoryId] in [month] ([] = none).
+  Future<List<BudgetPart>> partsFor(String categoryId, DateTime month, [DatabaseExecutor? exec]) async {
+    final e = exec ?? _db;
+    final id = (await _resolve(monthKey(month), e)).rowIds[categoryId];
+    if (id == null) return [];
+    return (await _partsByRow(e, [id]))[id] ?? [];
   }
 
   /// The plan for any month: usual amounts, overridden by month-only ones.
   Future<MonthPlan> monthPlan(DateTime m) async {
     final key = monthKey(m);
     final r = await _resolve(key);
+    final parts = await _partsByRow(_db, r.rowIds.values);
     List<PlanRow> rowsFor(Kind kind) => [
       for (final c in categories)
         if (c.kind == kind && (!c.archived || r.own.containsKey(c.id)))
@@ -353,6 +398,7 @@ class AppStore extends ChangeNotifier {
             c,
             r.own.containsKey(c.id) ? r.own[c.id] : r.bases[c.id],
             own: r.own.containsKey(c.id),
+            parts: parts[r.rowIds[c.id]] ?? const [],
           ),
     ];
     final g = await _goalFor(key);
@@ -381,28 +427,73 @@ class AppStore extends ChangeNotifier {
   /// Sets (or clears with null) the usual amount from [from] (default: the
   /// current month) onwards. Later usual amounts are replaced, earlier months
   /// keep theirs, and a month-only amount at [from] is dropped.
-  Future<void> setBase(String categoryId, int? amount, {DateTime? from}) async {
-    final key = monthKey(from ?? currentMonth);
+  /// [parts]: null keeps the split in effect for that month, a list replaces
+  /// it. No amount means no split.
+  Future<void> setBase(
+    String categoryId,
+    int? amount, {
+    DateTime? from,
+    List<BudgetPart>? parts,
+  }) async {
+    final month = from ?? currentMonth;
+    final key = monthKey(month);
+    final clean = _cleanParts(parts);
     await _db.transaction((txn) async {
+      final keep = amount != null && clean == null ? await partsFor(categoryId, month, txn) : null;
       await txn.delete(
         'budgets',
         where: "category_id = ? AND scope = 'base' AND month > ?",
         whereArgs: [categoryId, key],
       );
-      await _upsert(txn, categoryId, key, 'base', amount);
+      final id = await _upsert(txn, categoryId, key, 'base', amount);
       await txn.delete(
         'budgets',
         where: "category_id = ? AND scope = 'month' AND month = ?",
         whereArgs: [categoryId, key],
       );
+      await _writeParts(txn, id, amount == null ? const [] : (clean ?? keep!));
     });
     await _loadMonth();
   }
 
-  /// This month's own amount (null = none that month).
-  Future<void> setMonthAmount(String categoryId, DateTime month, int? amount) async {
-    await _upsert(_db, categoryId, monthKey(month), 'month', amount);
+  /// This month's own amount (null = none that month). [parts] as in [setBase].
+  Future<void> setMonthAmount(
+    String categoryId,
+    DateTime month,
+    int? amount, {
+    List<BudgetPart>? parts,
+  }) async {
+    final clean = _cleanParts(parts);
+    await _db.transaction((txn) async {
+      final keep = amount != null && clean == null ? await partsFor(categoryId, month, txn) : null;
+      final id = await _upsert(txn, categoryId, monthKey(month), 'month', amount);
+      await _writeParts(txn, id, amount == null ? const [] : (clean ?? keep!));
+    });
     await _loadMonth();
+  }
+
+  /// Trims names and rejects invalid parts before anything is written.
+  List<BudgetPart>? _cleanParts(List<BudgetPart>? parts) {
+    if (parts == null) return null;
+    for (final p in parts) {
+      if (partNameError(p.name) != null || p.amount <= 0) {
+        throw ArgumentError('Invalid part: ${p.name} ${p.amount}');
+      }
+    }
+    return [for (final p in parts) (name: p.name.trim(), amount: p.amount)];
+  }
+
+  Future<void> _writeParts(DatabaseExecutor db, String budgetId, List<BudgetPart> parts) async {
+    await db.delete('budget_parts', where: 'budget_id = ?', whereArgs: [budgetId]);
+    for (var i = 0; i < parts.length; i++) {
+      await db.insert('budget_parts', {
+        'id': _uuid.v4(),
+        'budget_id': budgetId,
+        'name': parts[i].name,
+        'amount': parts[i].amount,
+        'position': i,
+      });
+    }
   }
 
   /// Back to the usual amount for [month].
@@ -415,28 +506,34 @@ class AppStore extends ChangeNotifier {
     await _loadMonth();
   }
 
-  Future<void> _upsert(
+  /// Returns the id of the row written (existing or new).
+  Future<String> _upsert(
     DatabaseExecutor db,
     String categoryId,
     String key,
     String scope,
     int? amount,
   ) async {
-    final n = await db.update(
+    final found = await db.query(
       'budgets',
-      {'amount': amount},
+      columns: ['id'],
       where: 'category_id = ? AND month = ? AND scope = ?',
       whereArgs: [categoryId, key, scope],
     );
-    if (n == 0) {
-      await db.insert('budgets', {
-        'id': _uuid.v4(),
-        'category_id': categoryId,
-        'month': key,
-        'amount': amount,
-        'scope': scope,
-      });
+    if (found.isNotEmpty) {
+      final id = found.first['id'] as String;
+      await db.update('budgets', {'amount': amount}, where: 'id = ?', whereArgs: [id]);
+      return id;
     }
+    final id = _uuid.v4();
+    await db.insert('budgets', {
+      'id': id,
+      'category_id': categoryId,
+      'month': key,
+      'amount': amount,
+      'scope': scope,
+    });
+    return id;
   }
 
   // ---------- Savings goal ----------
