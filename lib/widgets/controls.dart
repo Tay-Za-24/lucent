@@ -63,6 +63,12 @@ class _KeycapState extends State<Keycap> {
 
   bool get _enabled => widget.onPressed != null;
 
+  @override
+  void didUpdateWidget(Keycap old) {
+    super.didUpdateWidget(old);
+    if (widget.onPressed == null) _down = false;
+  }
+
   void _setDown(bool v) {
     if (_down != v) setState(() => _down = v);
   }
@@ -102,7 +108,9 @@ class _KeycapState extends State<Keycap> {
       decoration: ShapeDecoration(color: fill, shape: shape),
       child: ConstrainedBox(
         constraints: BoxConstraints(
-            minWidth: widget.minSize.width, minHeight: widget.minSize.height),
+          minWidth: widget.minSize.width,
+          minHeight: widget.minSize.height,
+        ),
         child: Padding(
           padding: widget.padding,
           child: Center(
@@ -134,8 +142,9 @@ class _KeycapState extends State<Keycap> {
               child: DecoratedBox(
                 decoration: ShapeDecoration(
                   shape: PixelNotchBorder(
-                      notch: widget.notch + 2,
-                      side: BorderSide(color: c.accent, width: 2)),
+                    notch: widget.notch + 2,
+                    side: BorderSide(color: c.accent, width: 2),
+                  ),
                 ),
               ),
             ),
@@ -148,12 +157,16 @@ class _KeycapState extends State<Keycap> {
     // below the face; pressing moves the face into it.
     if (!ghost) {
       face = (_down && _enabled)
-          ? Padding(padding: EdgeInsets.only(top: widget.depth), child: face)
+          ? Padding(
+              padding: EdgeInsets.only(top: widget.depth),
+              child: face,
+            )
           : HardShadow(
               color: shadow,
               offset: widget.depth,
               notch: widget.notch,
-              child: face);
+              child: face,
+            );
     }
 
     Widget result = FocusableActionDetector(
@@ -166,10 +179,11 @@ class _KeycapState extends State<Keycap> {
       },
       actions: {
         ActivateIntent: CallbackAction<ActivateIntent>(
-            onInvoke: (_) {
-          widget.onPressed?.call();
-          return null;
-        }),
+          onInvoke: (_) {
+            widget.onPressed?.call();
+            return null;
+          },
+        ),
       },
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -197,7 +211,10 @@ class _KeycapState extends State<Keycap> {
     );
     if (widget.tooltip != null) {
       result = Tooltip(
-          message: widget.tooltip!, excludeFromSemantics: true, child: result);
+        message: widget.tooltip!,
+        excludeFromSemantics: true,
+        child: result,
+      );
     }
     return result;
   }
@@ -223,26 +240,33 @@ class LucentButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Text(label,
-        textAlign: TextAlign.center,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis);
+    final text = Text(
+      label,
+      textAlign: TextAlign.center,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+    );
     final cap = Keycap(
       onPressed: onPressed,
       kind: kind,
       haptic: haptic,
       padding: EdgeInsets.symmetric(
-          horizontal: kind == KeycapKind.ghost ? Space.s3 : Space.s4,
-          vertical: Space.s3),
+        horizontal: kind == KeycapKind.ghost ? Space.s3 : Space.s4,
+        vertical: Space.s3,
+      ),
       child: icon == null
           ? text
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                PixelIcon(icon!, size: 16),
-                const SizedBox(width: Space.s2),
-                Flexible(child: text),
-              ],
+          // Flexible needs a bounded width; in a Row or horizontal list the
+          // label simply takes its natural width.
+          : LayoutBuilder(
+              builder: (context, c) => Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  PixelIcon(icon!, size: 16),
+                  const SizedBox(width: Space.s2),
+                  c.hasBoundedWidth ? Flexible(child: text) : text,
+                ],
+              ),
             ),
     );
     return expand ? SizedBox(width: double.infinity, child: cap) : cap;
@@ -267,15 +291,15 @@ class IconKeycap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Keycap(
-        onPressed: onPressed,
-        kind: kind,
-        haptic: haptic,
-        tooltip: tooltip,
-        semanticLabel: tooltip,
-        padding: EdgeInsets.zero,
-        minSize: const Size(44, 44),
-        child: PixelIcon(glyph, size: 24),
-      );
+    onPressed: onPressed,
+    kind: kind,
+    haptic: haptic,
+    tooltip: tooltip,
+    semanticLabel: tooltip,
+    padding: EdgeInsets.zero,
+    minSize: const Size(44, 44),
+    child: PixelIcon(glyph, size: 24),
+  );
 }
 
 class AddKeycap extends StatelessWidget {
@@ -286,16 +310,16 @@ class AddKeycap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Keycap(
-        onPressed: onPressed,
-        kind: KeycapKind.primary,
-        tooltip: tooltip,
-        semanticLabel: tooltip,
-        notch: 4,
-        depth: 6,
-        padding: EdgeInsets.zero,
-        minSize: const Size(56, 56),
-        child: const PixelIcon(PixelIcons.plus, size: 24),
-      );
+    onPressed: onPressed,
+    kind: KeycapKind.primary,
+    tooltip: tooltip,
+    semanticLabel: tooltip,
+    notch: 4,
+    depth: 6,
+    padding: EdgeInsets.zero,
+    minSize: const Size(56, 56),
+    child: const PixelIcon(PixelIcons.plus, size: 24),
+  );
 }
 
 // ---------------------------------------------------------------- Tag
@@ -328,12 +352,15 @@ class Tag extends StatelessWidget {
     }
     return DecoratedBox(
       decoration: ShapeDecoration(
-          color: fill,
-          shape: PixelNotchBorder(notch: 1, side: BorderSide(color: edge))),
+        color: fill,
+        shape: PixelNotchBorder(notch: 1, side: BorderSide(color: edge)),
+      ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        child: Text(text.toUpperCase(),
-            style: context.text.label.copyWith(color: fg)),
+        child: Text(
+          text.toUpperCase(),
+          style: context.text.label.copyWith(color: fg),
+        ),
       ),
     );
   }
@@ -419,8 +446,8 @@ class _LucentFieldState extends State<LucentField> {
     final BorderSide side = hasError
         ? BorderSide(color: c.over, width: 2)
         : _node.hasFocus
-            ? BorderSide(color: c.accent, width: 2)
-            : BorderSide(color: c.lineStrong);
+        ? BorderSide(color: c.accent, width: 2)
+        : BorderSide(color: c.lineStrong);
     final style = widget.money ? text.bodyAmount : text.item;
     final below = widget.error ?? widget.helper;
 
@@ -429,53 +456,71 @@ class _LucentFieldState extends State<LucentField> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (widget.label != null) ...[
-          Text(widget.label!.toUpperCase(), style: text.label),
+          ExcludeSemantics(
+            child: Text(widget.label!.toUpperCase(), style: text.label),
+          ),
           const SizedBox(height: Space.s2),
         ],
-        DecoratedBox(
-          decoration: ShapeDecoration(
-              color: c.surface, shape: PixelNotchBorder(notch: 2, side: side)),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: Space.s3, vertical: Space.s3),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  if (widget.prefix != null) ...[
-                    Text(widget.prefix!, style: style.copyWith(color: c.ink2)),
-                    const SizedBox(width: Space.s2),
-                  ],
-                  Expanded(
-                    child: TextField(
-                      key: widget.fieldKey,
-                      controller: widget.controller,
-                      focusNode: _node,
-                      autofocus: widget.autofocus,
-                      keyboardType: widget.keyboardType,
-                      inputFormatters: widget.inputFormatters,
-                      textCapitalization: widget.textCapitalization,
-                      onChanged: widget.onChanged,
-                      onSubmitted: widget.onSubmitted,
-                      maxLines: widget.maxLines,
-                      style: style,
-                      cursorColor: c.accent,
-                      decoration: InputDecoration.collapsed(
-                        hintText: widget.hint,
-                        hintStyle: style.copyWith(color: c.ink3),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _node.requestFocus(),
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              color: c.surface,
+              shape: PixelNotchBorder(notch: 2, side: side),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Space.s3,
+                  vertical: Space.s3,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    if (widget.prefix != null) ...[
+                      Text(
+                        widget.prefix!,
+                        style: style.copyWith(color: c.ink2),
+                      ),
+                      const SizedBox(width: Space.s2),
+                    ],
+                    Expanded(
+                      child: Semantics(
+                        label: widget.label,
+                        child: TextField(
+                          key: widget.fieldKey,
+                          controller: widget.controller,
+                          focusNode: _node,
+                          autofocus: widget.autofocus,
+                          keyboardType: widget.keyboardType,
+                          inputFormatters: widget.inputFormatters,
+                          textCapitalization: widget.textCapitalization,
+                          onChanged: widget.onChanged,
+                          onSubmitted: widget.onSubmitted,
+                          maxLines: widget.maxLines,
+                          style: style,
+                          cursorColor: c.accent,
+                          decoration: InputDecoration.collapsed(
+                            hintText: widget.hint,
+                            hintStyle: style.copyWith(color: c.ink3),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
         ),
         if (below != null) ...[
           const SizedBox(height: Space.s2),
-          Text(below,
-              style: text.caption.copyWith(color: hasError ? c.over : c.ink2)),
+          Text(
+            below,
+            style: text.caption.copyWith(color: hasError ? c.over : c.ink2),
+          ),
         ],
       ],
     );
@@ -517,16 +562,19 @@ class ChoiceSegments<T> extends StatelessWidget {
         decoration: ShapeDecoration(
           color: selected ? c.accentSoft : c.raised,
           shape: PixelNotchBorder(
-              notch: 1,
-              side: selected
-                  ? BorderSide(color: c.accent, width: 2)
-                  : BorderSide(color: c.lineStrong)),
+            notch: 1,
+            side: selected
+                ? BorderSide(color: c.accent, width: 2)
+                : BorderSide(color: c.lineStrong),
+          ),
         ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44),
           child: Padding(
             padding: const EdgeInsets.symmetric(
-                horizontal: Space.s3, vertical: Space.s2),
+              horizontal: Space.s3,
+              vertical: Space.s2,
+            ),
             child: Align(
               alignment: Alignment.centerLeft,
               child: Column(
@@ -536,8 +584,10 @@ class ChoiceSegments<T> extends StatelessWidget {
                   if (o.detail == null)
                     Text(o.label, style: text.button.copyWith(color: fg))
                   else ...[
-                    Text(o.label.toUpperCase(),
-                        style: text.label.copyWith(color: fg)),
+                    Text(
+                      o.label.toUpperCase(),
+                      style: text.label.copyWith(color: fg),
+                    ),
                     Text(o.detail!, style: text.item.copyWith(color: fg)),
                   ],
                 ],
@@ -546,30 +596,36 @@ class ChoiceSegments<T> extends StatelessWidget {
           ),
         ),
       );
-      children.add(Expanded(
-        child: Semantics(
-          selected: selected,
-          button: true,
-          child: GestureDetector(
-            key: o.key,
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              if (selected) return;
-              fireHaptic(Haptic.selection);
-              onChanged(o.value);
-            },
-            child: selected
-                ? Padding(
-                    padding: const EdgeInsets.only(bottom: 3), child: face)
-                : HardShadow(color: c.keycap, notch: 1, child: face),
+      children.add(
+        Expanded(
+          child: Semantics(
+            selected: selected,
+            button: true,
+            child: GestureDetector(
+              key: o.key,
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                if (selected) return;
+                fireHaptic(Haptic.selection);
+                onChanged(o.value);
+              },
+              child: selected
+                  ? Padding(
+                      padding: const EdgeInsets.only(bottom: 3),
+                      child: face,
+                    )
+                  : HardShadow(color: c.keycap, notch: 1, child: face),
+            ),
           ),
         ),
-      ));
+      );
       if (i < options.length - 1) children.add(const SizedBox(width: Space.s2));
     }
     return IntrinsicHeight(
       child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
     );
   }
 }
@@ -591,8 +647,11 @@ class TreeList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final style = context.text.item
-        .copyWith(fontSize: 14, height: 20 / 14, color: c.ink2);
+    final style = context.text.item.copyWith(
+      fontSize: 14,
+      height: 20 / 14,
+      color: c.ink2,
+    );
     return Padding(
       padding: const EdgeInsets.only(left: Space.s1),
       child: Column(
@@ -609,16 +668,20 @@ class TreeList extends StatelessWidget {
                     SizedBox(
                       width: 12,
                       child: CustomPaint(
-                          painter: _TwigPainter(
-                              last: i == items.length - 1,
-                              color: c.lineStrong)),
+                        painter: _TwigPainter(
+                          last: i == items.length - 1,
+                          color: c.lineStrong,
+                        ),
+                      ),
                     ),
                     const SizedBox(width: Space.s2),
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: Space.s1),
-                        child: Text(items[i].text,
-                            style: style.copyWith(color: items[i].color)),
+                        child: Text(
+                          items[i].text,
+                          style: style.copyWith(color: items[i].color),
+                        ),
                       ),
                     ),
                     if (items[i].trailing != null) ...[
@@ -626,8 +689,9 @@ class TreeList extends StatelessWidget {
                       Align(
                         alignment: Alignment.centerRight,
                         child: DefaultTextStyle.merge(
-                            style: style.copyWith(color: items[i].color),
-                            child: items[i].trailing!),
+                          style: style.copyWith(color: items[i].color),
+                          child: items[i].trailing!,
+                        ),
                       ),
                     ],
                   ],
@@ -661,10 +725,14 @@ class _TwigPainter extends CustomPainter {
 
 // ---------------------------------------------------------------- Dialog
 
-Future<T?> showLucentDialog<T>(BuildContext context,
-        {required WidgetBuilder builder}) =>
-    showDialog<T>(
-        context: context, barrierColor: Colors.black54, builder: builder);
+Future<T?> showLucentDialog<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+}) => showDialog<T>(
+  context: context,
+  barrierColor: Colors.black54,
+  builder: builder,
+);
 
 class LucentDialog extends StatelessWidget {
   const LucentDialog({
@@ -687,8 +755,10 @@ class LucentDialog extends StatelessWidget {
       backgroundColor: Colors.transparent,
       elevation: 0,
       shadowColor: Colors.transparent,
-      insetPadding:
-          const EdgeInsets.symmetric(horizontal: Space.s4, vertical: Space.s5),
+      insetPadding: const EdgeInsets.symmetric(
+        horizontal: Space.s4,
+        vertical: Space.s5,
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
         child: HardShadow(
@@ -698,7 +768,10 @@ class LucentDialog extends StatelessWidget {
           child: DecoratedBox(
             decoration: ShapeDecoration(
               color: c.surface,
-              shape: PixelNotchBorder(notch: 4, side: BorderSide(color: c.line)),
+              shape: PixelNotchBorder(
+                notch: 4,
+                side: BorderSide(color: c.line),
+              ),
             ),
             child: Padding(
               padding: const EdgeInsets.all(Space.s5),
@@ -760,8 +833,7 @@ class PixelTabBar extends StatelessWidget {
     final c = context.colors;
     final bottom = MediaQuery.paddingOf(context).bottom;
     // Fixed-height bar: let labels grow with text size, but only so far.
-    final scaler =
-        MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2);
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: c.surface,
@@ -785,7 +857,10 @@ class PixelTabBar extends StatelessWidget {
                       behavior: HitTestBehavior.opaque,
                       onTap: () => _select(i),
                       child: _TabItem(
-                          tab: tabs[i], current: i == index, scaler: scaler),
+                        tab: tabs[i],
+                        current: i == index,
+                        scaler: scaler,
+                      ),
                     ),
                   ),
                 ),
@@ -804,8 +879,11 @@ class PixelTabBar extends StatelessWidget {
 }
 
 class _TabItem extends StatelessWidget {
-  const _TabItem(
-      {required this.tab, required this.current, required this.scaler});
+  const _TabItem({
+    required this.tab,
+    required this.current,
+    required this.scaler,
+  });
 
   final PixelTab tab;
   final bool current;

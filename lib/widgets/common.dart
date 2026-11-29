@@ -363,7 +363,6 @@ class GoalRow extends StatelessWidget {
   }
 }
 
-
 /// Text where each run of [hiddenAmount] (or the percent mask) renders as a
 /// [PixelMask]. Screen readers hear "Amount hidden" for each run.
 class MaskedText extends StatelessWidget {

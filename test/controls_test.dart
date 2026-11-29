@@ -204,4 +204,56 @@ void main() {
             of: find.byType(TreeList), matching: find.byType(CustomPaint)),
         findsWidgets);
   });
+
+  testWidgets('icon button survives unbounded width', (tester) async {
+    await tester.pumpWidget(host(Row(children: [
+      LucentButton('Add a part', icon: PixelIcons.plus, onPressed: () {}),
+    ])));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(host(SizedBox(
+      height: 80,
+      child: ListView(scrollDirection: Axis.horizontal, children: [
+        LucentButton('Add a part', icon: PixelIcons.plus, onPressed: () {}),
+      ]),
+    )));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('icon button label wraps when width is bounded', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(host(
+        SizedBox(
+          width: 120,
+          child: LucentButton('Add another part here',
+              icon: PixelIcons.plus, expand: true, onPressed: () {}),
+        )));
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.text('Add another part here')).height,
+        greaterThan(20));
+  });
+
+  testWidgets('field announces its label and box taps focus', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(host(const SizedBox(
+        width: 300,
+        child: LucentField(label: 'Name', fieldKey: Key('f'), prefix: 'K'))));
+    expect(tester.getSemantics(find.byKey(const Key('f'))).label,
+        contains('Name'));
+    await tester.tap(find.text('K'));
+    await tester.pump();
+    expect(tester.widget<TextField>(find.byKey(const Key('f'))).focusNode!.hasFocus,
+        isTrue);
+    handle.dispose();
+  });
+
+  testWidgets('masked text handles both sentinels', (tester) async {
+    final style = LucentText.of(LucentColors.light).item;
+    await tester.pumpWidget(
+        host(MaskedText('K \u2022\u2022\u2022\u2022\u2022 \u00b7 \u2022\u2022%', style: style)));
+    final masks =
+        tester.widgetList<PixelMask>(find.byType(PixelMask)).map((m) => m.chars);
+    expect(masks, [5, 2]);
+  });
 }
