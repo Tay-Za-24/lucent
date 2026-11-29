@@ -70,6 +70,11 @@ void main() {
     final db = await openLucentDb(path: p);
     expect(await db.getVersion(), 4);
     expect((await db.rawQuery('SELECT COUNT(*) AS n FROM budget_parts')).first['n'], 0);
+    expect(
+      await db.rawQuery(
+          "SELECT name FROM sqlite_master WHERE type='index' AND name='idx_budget_parts_budget'"),
+      isNotEmpty,
+    );
     await db.close();
   });
 
@@ -177,10 +182,29 @@ void main() {
     expect((await store.partsFor(c, m(0))).single.amount, 1);
   });
 
+  test('setBase parts null keeps the usual split, not a month-only one', () async {
+    final c = await expenseCat();
+    await store.setBase(c, 200000, from: m(-1), parts: [books, snacks]);
+    await store.setMonthAmount(c, m(0), 150000, parts: [(name: 'Party', amount: 150000)]);
+    await store.setBase(c, 250000);
+    expect(await store.partsFor(c, m(1)), [books, snacks]);
+    expect(await store.partsFor(c, m(0)), [books, snacks]);
+    expect((await store.monthData(m(1))).limits[c], 250000);
+  });
+
+  test('month row with no amount hides the usual parts', () async {
+    final c = await expenseCat();
+    await store.setBase(c, 200000, parts: [books]);
+    await store.setMonthAmount(c, m(1), null);
+    expect(await store.partsFor(c, m(1)), isEmpty);
+    expect(await store.partsFor(c, m(2)), [books]);
+  });
+
   test('partNameError', () {
     expect(partNameError(''), 'Enter a name');
     expect(partNameError('x' * 41), 'Up to 40 characters');
     expect(partNameError(' Books '), isNull);
+    expect(partNameError('${'x' * 39}\u{1F44D}'), isNull);
   });
 
   test('BudgetPart lists compare by value', () {

@@ -76,6 +76,29 @@ void main() {
     expect(row.parts, [books, (name: 'Snacks', amount: 80000)]);
   });
 
+  testWidgets('removing a middle part keeps the others', (tester) async {
+    final store = await setup(tester);
+    final next = nextOf(store);
+    await openPlan(tester);
+    await tapAndSettle(tester, find.text('Food'));
+    await enter(tester, 'amount-field', '1000');
+    await tester.pump();
+    for (final (i, n, a) in [(0, 'A', '100'), (1, 'B', '200'), (2, 'C', '300')]) {
+      await tapAndSettle(tester, find.byKey(const Key('add-part')));
+      await enter(tester, 'part-name-$i', n);
+      await enter(tester, 'part-amount-$i', a);
+    }
+    await tester.pump();
+    await tapAndSettle(tester, find.byKey(const Key('remove-part-1')));
+    await tester.pump();
+    expect(fieldText(tester, 'part-name-0'), 'A');
+    expect(fieldText(tester, 'part-name-1'), 'C');
+    expect(find.text('Not split yet K 600'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Save'));
+    expect((await foodRow(tester, store, next)).parts,
+        [(name: 'A', amount: 100), (name: 'C', amount: 300)]);
+  });
+
   testWidgets('over-split shows Over by', (tester) async {
     await setup(tester);
     await openPlan(tester);

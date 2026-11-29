@@ -1,6 +1,8 @@
 /// A month's plan: what is expected in and planned out, per category.
 library;
 
+import 'package:flutter/widgets.dart' show StringCharacters;
+
 import 'goal.dart';
 import 'models.dart';
 
@@ -13,7 +15,7 @@ const maxPartName = 40;
 String? partNameError(String name) {
   final n = name.trim();
   if (n.isEmpty) return 'Enter a name';
-  if (n.length > maxPartName) return 'Up to $maxPartName characters';
+  if (n.characters.length > maxPartName) return 'Up to $maxPartName characters';
   return null;
 }
 

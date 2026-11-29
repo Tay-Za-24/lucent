@@ -56,7 +56,13 @@ Future<void> _createBudgetsV3(DatabaseExecutor db) => db.execute('''
 
 /// v4: a budget row can carry a named split. Parts belong to the row the
 /// amount comes from and are removed with it.
-Future<void> _createPartsV4(DatabaseExecutor db) => db.execute('''
+///
+/// Warning for future migrations: with foreign_keys ON, rebuilding `budgets`
+/// via RENAME (like [_upgradeV3]) repoints budget_parts' foreign key, and
+/// DROP TABLE budgets cascades and deletes every part. Rebuild with foreign
+/// keys off, or copy the parts.
+Future<void> _createPartsV4(DatabaseExecutor db) async {
+  await db.execute('''
   CREATE TABLE budget_parts (
     id TEXT PRIMARY KEY,
     budget_id TEXT NOT NULL REFERENCES budgets(id) ON DELETE CASCADE,
@@ -64,6 +70,8 @@ Future<void> _createPartsV4(DatabaseExecutor db) => db.execute('''
     amount INTEGER NOT NULL CHECK (amount > 0),
     position INTEGER NOT NULL
   )''');
+  await db.execute('CREATE INDEX idx_budget_parts_budget ON budget_parts(budget_id)');
+}
 
 /// Old rows keep their meaning: they become base rows.
 Future<void> _upgradeV3(DatabaseExecutor db) async {

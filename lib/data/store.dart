@@ -447,7 +447,21 @@ class AppStore extends ChangeNotifier {
     final key = monthKey(month);
     final clean = _cleanParts(parts);
     await _db.transaction((txn) async {
-      final keep = amount != null && clean == null ? await partsFor(categoryId, month, txn) : null;
+      List<BudgetPart>? keep;
+      if (amount != null && clean == null) {
+        // The usual split in effect at [from]; a month-only row there is
+        // about to be dropped and must not become the usual split.
+        final base = await txn.query(
+          'budgets',
+          columns: ['id'],
+          where: "category_id = ? AND scope = 'base' AND month <= ?",
+          whereArgs: [categoryId, key],
+          orderBy: 'month DESC',
+          limit: 1,
+        );
+        final baseId = base.isEmpty ? null : base.first['id'] as String;
+        keep = baseId == null ? const [] : (await _partsByRow(txn, [baseId]))[baseId] ?? [];
+      }
       await txn.delete(
         'budgets',
         where: "category_id = ? AND scope = 'base' AND month > ?",
