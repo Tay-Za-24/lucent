@@ -8,7 +8,7 @@ import 'screens/onboarding.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
 
-/// The Geist (SIL OFL) and Departure Mono (SIL OFL) licences must travel with the fonts.
+/// The Geist (SIL OFL) and Departure Mono (MIT) licences must travel with the fonts.
 void registerFontLicences() {
   LicenseRegistry.addLicense(() async* {
     final geist = await rootBundle.loadString('assets/fonts/geist/LICENSE.txt');
