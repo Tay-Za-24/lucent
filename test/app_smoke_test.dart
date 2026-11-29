@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucent/data/store.dart';
 import 'package:lucent/main.dart';
+import 'package:lucent/widgets/controls.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Walks through setup, adding an entry and setting a budget, to catch
@@ -16,7 +17,7 @@ void main() {
     await tester.pumpWidget(LucentApp(store: store));
 
     Finder nav(String label) =>
-        find.descendant(of: find.byType(NavigationBar), matching: find.text(label));
+        find.descendant(of: find.byType(PixelTabBar), matching: find.text(label.toUpperCase()));
     Future<void> tap(Finder f) async {
       await tester.tap(f);
       await tester.pumpAndSettle();
@@ -31,7 +32,7 @@ void main() {
     await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Salary');
     await tap(find.text('Save'));
     await tap(find.text('Start using Lucent'));
-    expect(find.text('Net'), findsOneWidget);
+    expect(find.text('NET'), findsOneWidget);
 
     await tap(find.byTooltip('Add entry'));
     await tester.enterText(find.byType(TextField).first, '1500');

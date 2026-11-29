@@ -6,6 +6,7 @@ import '../data/models.dart';
 import '../data/store.dart';
 import '../money.dart';
 import '../theme.dart';
+import 'controls.dart';
 import 'pixel.dart';
 
 /// Gives every widget below it access to the [AppStore] and rebuilds
@@ -35,7 +36,8 @@ String shownMoney(AppStore s, int minor, {bool plus = false}) {
 String shownPercent(AppStore s, int percent) =>
     s.hideAmounts ? '\u2022\u2022%' : '$percent%';
 
-/// Amount with the currency symbol rendered at ~60% size in the secondary color.
+/// Amount with the currency symbol rendered at ~60% size in the secondary
+/// color. While amounts are hidden the digits are a [PixelMask].
 class MoneyText extends StatelessWidget {
   const MoneyText(
     this.minor, {
@@ -76,7 +78,13 @@ class MoneyText extends StatelessWidget {
                     )
                   : null,
             ),
-          TextSpan(text: hidden ? hiddenAmount : formatNumber(minor, s.decimals)),
+          if (hidden)
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: PixelMask(chars: 5, style: base),
+            )
+          else
+            TextSpan(text: formatNumber(minor, s.decimals)),
         ],
       ),
       style: base,
@@ -100,47 +108,17 @@ class MonthTitle extends StatelessWidget {
     final m = month ?? StoreScope.of(context).month;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
-      child: Text(DateFormat('MMMM yyyy').format(m), style: context.text.item),
-    );
-  }
-}
-
-/// 4pt flat progress bar: accent, caution at >=80%, "over" above 100%.
-class BudgetBar extends StatelessWidget {
-  const BudgetBar({super.key, required this.spent, required this.limit});
-  final int spent;
-  final int limit;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final ratio = limit <= 0 ? (spent > 0 ? 1.0 : 0.0) : spent / limit;
-    final color = ratio > 1 ? c.over : (ratio >= 0.8 ? c.caution : c.accent);
-    final reduce = MediaQuery.of(context).disableAnimations;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(2),
-      child: SizedBox(
-        height: 4,
-        child: ColoredBox(
-          color: c.line,
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: ratio.clamp(0.0, 1.0)),
-            duration: reduce ? Duration.zero : const Duration(milliseconds: 200),
-            curve: Curves.easeOut,
-            builder: (_, v, _) => FractionallySizedBox(
-              alignment: Alignment.centerLeft,
-              widthFactor: v,
-              child: ColoredBox(color: color),
-            ),
-          ),
-        ),
+      child: Text(
+        DateFormat('MMMM yyyy').format(m),
+        style: context.text.title.copyWith(color: context.colors.ink),
       ),
     );
   }
 }
 
-/// One budget: name and "spent of limit" on the left; "left / over" on the
-/// right with a thin progress bar directly below it (unless [showBar] is off).
+/// One budget: name and "spent of limit" on the left, what's left on the
+/// right, and (unless [showBar] is off) a dither bar with its percent
+/// underneath, running from the name to the edge.
 class BudgetRow extends StatelessWidget {
   const BudgetRow({super.key, required this.line, this.onTap, this.showBar = true});
   final BudgetLine line;
@@ -158,56 +136,55 @@ class BudgetRow extends StatelessWidget {
         ? '${fmt(line.spent)} of ${fmt(limit)} spent'
         : (line.spent > 0 ? '${fmt(line.spent)} spent' : null);
     final Widget status;
+    double? pct;
     if (limit == null) {
-      status = Text('No limit', style: t.caption);
+      status = Text('NO LIMIT', style: t.label);
     } else {
+      pct = limit <= 0 ? (line.spent > 0 ? 101.0 : 0.0) : line.spent * 100 / limit;
       final over = line.left < 0;
       final label = over ? 'Over by ${fmt(-line.left)}' : '${fmt(line.left)} left';
-      final style = over ? t.bodyAmount.copyWith(color: c.over) : t.bodyAmount;
-      // The bar is exactly as wide as the "left" text above it.
-      final width = (TextPainter(
-        text: TextSpan(text: label, style: style),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
+      final color = pct > 100 ? c.over : (pct >= 80 ? c.caution : c.ink);
+      status = MaskedText(
+        label,
+        style: t.bodyAmount.copyWith(color: color),
         maxLines: 1,
-      )..layout()).width;
-      status = Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Text(label, style: style, maxLines: 1),
-          if (showBar) ...[
-            const SizedBox(height: 6),
-            SizedBox(
-              width: width,
-              child: BudgetBar(spent: line.spent, limit: limit),
-            ),
-          ],
-        ],
       );
     }
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        child: Row(
+        padding: const EdgeInsets.all(16),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(padding: const EdgeInsets.only(top: 7), child: CategoryDot(line.category)),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(line.category.name, style: t.body),
-                  if (caption != null) ...[
-                    const SizedBox(height: 2),
-                    Text(caption, style: t.caption),
-                  ],
-                ],
-              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(padding: const EdgeInsets.only(top: 6), child: CategoryDot(line.category)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(line.category.name, style: t.item),
+                      if (caption != null) ...[
+                        const SizedBox(height: 2),
+                        MaskedText(caption, style: t.caption),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Flexible(child: Align(alignment: Alignment.topRight, child: status)),
+              ],
             ),
-            const SizedBox(width: 16),
-            status,
+            if (showBar && pct != null) ...[
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.only(left: 16),
+                child: _MeterRow(percent: pct, height: 8),
+              ),
+            ],
           ],
         ),
       ),
@@ -215,20 +192,44 @@ class BudgetRow extends StatelessWidget {
   }
 }
 
+/// A [DitherBar] with its rounded percent beside it, in the bar's colour.
+class _MeterRow extends StatelessWidget {
+  const _MeterRow({required this.percent, required this.height});
+  final double percent;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = StoreScope.of(context);
+    final c = context.colors;
+    return Row(
+      children: [
+        Expanded(child: DitherBar(percent: percent, height: height)),
+        const SizedBox(width: 8),
+        MaskedText(
+          shownPercent(s, percent.round()),
+          style: context.text.label.copyWith(color: meterColor(c, percent)),
+          maxLines: 1,
+        ),
+      ],
+    );
+  }
+}
+
+/// Square pixel swatch in the category's colour.
 class CategoryDot extends StatelessWidget {
-  const CategoryDot(this.category, {super.key, this.size = 10});
+  const CategoryDot(this.category, {super.key, this.size = 8});
   final Category? category;
   final double size;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => SizedBox(
     width: size,
     height: size,
-    decoration: BoxDecoration(
+    child: ColoredBox(
       color: category == null
           ? context.colors.ink3
           : context.colors.category(category!.color),
-      shape: BoxShape.circle,
     ),
   );
 }
@@ -241,32 +242,54 @@ class Hairline extends StatelessWidget {
   Widget build(BuildContext context) => Divider(indent: indent, height: 1);
 }
 
+/// Uppercase `label` heading with an optional trailing widget.
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.text, {super.key, this.trailing});
   final String text;
   final Widget? trailing;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 24, 8, 8),
+    padding: const EdgeInsets.fromLTRB(16, 32, 16, 8),
     child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Expanded(child: Text(text, style: context.text.title)),
-        ?trailing,
+        Flexible(
+          child: Text(
+            text.toUpperCase(),
+            style: context.text.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        if (trailing != null) ...[
+          const SizedBox(width: 8),
+          Flexible(child: trailing!),
+        ],
       ],
     ),
   );
 }
 
 class EmptyState extends StatelessWidget {
-  const EmptyState(this.message, {super.key});
+  const EmptyState(this.message, {super.key, this.crystal = false});
   final String message;
+  final bool crystal;
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 48),
-    child: Text(
-      message,
-      textAlign: TextAlign.center,
-      style: context.text.body.copyWith(color: context.colors.ink2),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (crystal) ...[
+          const PixelCrystal(cell: 2),
+          const SizedBox(height: Space.s3),
+        ],
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: context.text.body.copyWith(color: context.colors.ink2),
+        ),
+      ],
     ),
   );
 }
@@ -286,18 +309,19 @@ String goalLabel(AppStore s, SavingsGoal g) => g.kind == GoalKind.amount
     ? '${shownMoney(s, g.value)} a month'
     : '${shownPercent(s, g.value)} of income';
 
-/// Saved this month (income minus expenses) against the savings goal:
-/// title and "saved of target" on the left, what's left to go on the right,
-/// and a thin accent bar underneath.
+/// Saved this month (income minus expenses) against the savings goal: a thick
+/// dither bar with its percent, then the "saved of target" caption and what's
+/// left to go. With [celebrate] on, the first time a month's goal is reached
+/// in a run the crystal glints once and the phone taps.
 class GoalRow extends StatelessWidget {
-  const GoalRow({super.key, required this.progress, this.onTap});
+  const GoalRow({super.key, required this.progress, this.onTap, this.celebrate = false});
   final GoalProgress progress;
   final VoidCallback? onTap;
+  final bool celebrate;
 
   @override
   Widget build(BuildContext context) {
     final s = StoreScope.of(context);
-    final c = context.colors;
     final t = context.text;
     final p = progress;
     String fmt(int v) => shownMoney(s, v);
@@ -305,62 +329,82 @@ class GoalRow extends StatelessWidget {
         ? '${goalLabel(s, p.goal)} \u00b7 add income to work it out'
         : '${fmt(p.saved)} of ${fmt(p.target)} saved'
               '${p.goal.kind == GoalKind.percent ? ' \u00b7 ${shownPercent(s, p.goal.value)} of income' : ''}';
-    final String status;
-    final TextStyle statusStyle;
+    final Widget status;
     if (p.needsIncome) {
-      status = 'No income yet';
-      statusStyle = t.caption;
+      status = Text('No income yet', style: t.caption);
     } else if (p.reached) {
-      status = 'Goal reached';
-      statusStyle = t.bodyAmount.copyWith(color: c.accent);
+      status = _GoalReached(celebrate: celebrate);
     } else {
-      status = '${fmt(p.toGo)} to go';
-      statusStyle = t.bodyAmount;
+      status = MaskedText(
+        '${fmt(p.toGo)} to go',
+        style: t.bodyAmount,
+        maxLines: 1,
+      );
     }
+    final percent = p.needsIncome ? 0.0 : (p.fraction * 100).clamp(0.0, 100.0);
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            _MeterRow(percent: percent, height: 12),
+            const SizedBox(height: 8),
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Saved', style: t.body),
-                      const SizedBox(height: 2),
-                      Text(caption, style: t.caption),
-                    ],
-                  ),
-                ),
+                Expanded(child: MaskedText(caption, style: t.caption)),
                 const SizedBox(width: 16),
-                Text(status, style: statusStyle, maxLines: 1),
+                Flexible(child: status),
               ],
-            ),
-            const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(2),
-              child: SizedBox(
-                height: 4,
-                child: ColoredBox(
-                  color: c.line,
-                  child: FractionallySizedBox(
-                    alignment: Alignment.centerLeft,
-                    widthFactor: p.fraction,
-                    child: ColoredBox(color: c.accent),
-                  ),
-                ),
-              ),
             ),
           ],
         ),
       ),
     );
   }
+}
+
+/// "Goal reached" beside the crystal. When [celebrate] is on and this month
+/// hasn't glinted yet this run, the crystal glints once and taps the phone.
+class _GoalReached extends StatefulWidget {
+  const _GoalReached({required this.celebrate});
+  final bool celebrate;
+  @override
+  State<_GoalReached> createState() => _GoalReachedState();
+}
+
+class _GoalReachedState extends State<_GoalReached> {
+  bool _glint = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.celebrate) return;
+    final s = StoreScope.read(context);
+    if (s.glintedMonth == s.month) return;
+    s.glintedMonth = s.month;
+    _glint = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => fireHaptic(Haptic.medium));
+  }
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      PixelCrystal(cell: 2, glint: _glint),
+      const SizedBox(width: 8),
+      Flexible(
+        child: Text(
+          'Goal reached',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: context.text.bodyAmount.copyWith(color: context.colors.accent),
+        ),
+      ),
+    ],
+  );
 }
 
 /// Text where each run of [hiddenAmount] (or the percent mask) renders as a

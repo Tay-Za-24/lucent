@@ -46,7 +46,7 @@ class BudgetRing extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text('Spent', style: t.caption),
+                        Text('SPENT', style: t.label),
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           child: MoneyText(total, style: t.headlineAmount),
@@ -54,7 +54,7 @@ class BudgetRing extends StatelessWidget {
                         if (totalLimit > 0)
                           FittedBox(
                             fit: BoxFit.scaleDown,
-                            child: Text(
+                            child: MaskedText(
                               left >= 0 ? '${fmt(left)} left' : 'Over by ${fmt(-left)}',
                               style: t.caption.copyWith(color: left < 0 ? c.over : null),
                             ),
@@ -68,7 +68,7 @@ class BudgetRing extends StatelessWidget {
           ),
           if (totalLimit > 0) ...[
             const SizedBox(height: 8),
-            Text('of ${fmt(totalLimit)} budget', style: t.caption),
+            MaskedText('of ${fmt(totalLimit)} budget', style: t.caption),
           ],
           const SizedBox(height: 16),
           if (spent.isEmpty)
@@ -81,10 +81,11 @@ class BudgetRing extends StatelessWidget {
                   children: [
                     CategoryDot(l.category),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(l.category.name, style: t.body)),
-                    Text(shownPercent(s, (l.spent * 100 / total).round()), style: t.caption),
+                    Expanded(child: Text(l.category.name, style: t.item)),
+                    MaskedText(shownPercent(s, (l.spent * 100 / total).round()),
+                        style: t.label),
                     const SizedBox(width: 12),
-                    Text(fmt(l.spent), style: t.bodyAmount),
+                    MaskedText(fmt(l.spent), style: t.bodyAmount),
                   ],
                 ),
               ),
@@ -115,13 +116,15 @@ class _RingPainter extends CustomPainter {
     Paint p(Color color) => Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = _stroke
+      ..strokeCap = StrokeCap.butt
+      ..isAntiAlias = false
       ..color = color;
     if (segments.isEmpty) {
       canvas.drawArc(rect, 0, 2 * math.pi, false, p(track));
       return;
     }
-    // Small gap between segments so neighbours stay distinct.
-    final gap = segments.length > 1 ? 0.03 : 0.0;
+    // 2px square gap between segments so neighbours stay distinct.
+    final gap = segments.length > 1 ? 2 / rect.width * 2 : 0.0;
     var start = -math.pi / 2;
     for (final s in segments) {
       final sweep = s.fraction * 2 * math.pi;

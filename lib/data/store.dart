@@ -35,6 +35,10 @@ class AppStore extends ChangeNotifier {
   ThemeMode themeMode = ThemeMode.system;
   BudgetDisplay budgetDisplay = BudgetDisplay.bars;
 
+  /// Month whose "goal reached" glint already played this run. Memory only,
+  /// not saved, and setting it does not notify listeners.
+  DateTime? glintedMonth;
+
   List<Category> categories = [];
   Set<String> usedCategoryIds = {};
 

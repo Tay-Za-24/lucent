@@ -7,6 +7,7 @@ import 'package:lucent/data/models.dart';
 import 'package:lucent/data/store.dart';
 import 'package:lucent/widgets/budget_ring.dart';
 import 'package:lucent/widgets/common.dart';
+import 'package:lucent/widgets/pixel.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'helpers.dart';
@@ -61,7 +62,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tapAndSettle(tester, find.byKey(const Key('toggle-amounts')));
-    expect(find.text('K •••••', findRichText: true), findsWidgets);
+    expect(find.byType(PixelMask), findsWidgets);
     expect(find.byTooltip('Show amounts'), findsOneWidget);
 
     void gone() {
@@ -71,7 +72,7 @@ void main() {
     }
 
     gone();
-    expect(find.byType(BudgetBar), findsWidgets);
+    expect(find.byType(DitherBar), findsWidgets);
     await tapAndSettle(tester, nav('Entries'));
     gone();
     await tapAndSettle(tester, nav('Budgets'));
@@ -80,7 +81,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(BudgetRing), findsOneWidget);
     gone();
-    expect(find.text('\u2022\u2022%'), findsWidgets);
+    expect(find.byType(PixelMask), findsWidgets);
     expect(find.text('100%'), findsNothing);
     await tapAndSettle(tester, find.byKey(const Key('plan-ahead')));
     gone();

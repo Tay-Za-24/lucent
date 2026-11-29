@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucent/data/store.dart';
 import 'package:lucent/main.dart';
+import 'package:lucent/widgets/controls.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Opens the app on a fresh in-memory database, phone-sized.
@@ -23,7 +25,27 @@ Future<void> tapAndSettle(WidgetTester tester, Finder f) async {
 }
 
 Finder nav(String label) =>
-    find.descendant(of: find.byType(NavigationBar), matching: find.text(label));
+    find.descendant(of: find.byType(PixelTabBar), matching: find.text(label.toUpperCase()));
+
+/// The TextField inside the LucentField labelled [label].
+Finder field(String label) => find.descendant(
+      of: find.ancestor(
+          of: find.text(label.toUpperCase()), matching: find.byType(LucentField)),
+      matching: find.byType(TextField),
+    );
+
+/// Records `HapticFeedback.*` calls made while [tester] runs.
+List<String> captureHaptics(WidgetTester tester) {
+  final log = <String>[];
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform, (call) async {
+    if (call.method == 'HapticFeedback.vibrate') log.add(call.arguments as String);
+    return null;
+  });
+  addTearDown(() => tester.binding.defaultBinaryMessenger
+      .setMockMethodCallHandler(SystemChannels.platform, null));
+  return log;
+}
 
 /// Goes through onboarding creating "Food" (expense) and "Salary" (income).
 Future<void> onboard(WidgetTester tester) async {

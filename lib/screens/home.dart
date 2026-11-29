@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/controls.dart';
+import '../widgets/pixel.dart';
 import 'goal_editor.dart';
 
 /// Month overview: Net (large), In and Out, then budget progress.
@@ -13,6 +15,7 @@ class HomeScreen extends StatelessWidget {
     final s = StoreScope.of(context);
     final t = context.text;
     final c = context.colors;
+    final goal = s.goalProgress;
     final lines = s.budgetLines().where((l) => l.limit != null).toList();
     return ListView(
       padding: const EdgeInsets.only(bottom: 96),
@@ -22,9 +25,9 @@ class HomeScreen extends StatelessWidget {
             const Expanded(child: MonthTitle()),
             Padding(
               padding: const EdgeInsets.only(top: 12, right: 8),
-              child: IconButton(
+              child: IconKeycap(
+                s.hideAmounts ? PixelIcons.eyeOff : PixelIcons.eye,
                 key: const Key('toggle-amounts'),
-                icon: Icon(s.hideAmounts ? Icons.visibility_off_outlined : Icons.visibility_outlined),
                 tooltip: s.hideAmounts ? 'Show amounts' : 'Hide amounts',
                 onPressed: () => s.setHideAmounts(!s.hideAmounts),
               ),
@@ -32,8 +35,8 @@ class HomeScreen extends StatelessWidget {
           ],
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-          child: Text('Net', style: t.caption),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+          child: Text('NET', style: t.label),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -50,38 +53,53 @@ class HomeScreen extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: _Figure(label: 'In', child: MoneyText(s.totalIn, style: t.bodyAmount, plus: s.totalIn > 0, color: c.accent)),
+                child: _Figure(
+                  label: 'IN',
+                  sub: s.expectedIn == null ? null : 'of ${shownMoney(s, s.expectedIn!)} expected',
+                  child: MoneyText(s.totalIn, style: t.bodyAmount, plus: s.totalIn > 0, color: c.accent),
+                ),
               ),
+              const SizedBox(width: 16),
               Expanded(
-                child: _Figure(label: 'Out', child: MoneyText(s.totalOut, style: t.bodyAmount)),
+                child: _Figure(label: 'OUT', child: MoneyText(s.totalOut, style: t.bodyAmount)),
               ),
             ],
           ),
         ),
-        if (s.expectedIn case final e?)
+        SectionTitle(
+          'Savings goal',
+          trailing: goal == null || goal.needsIncome
+              ? null
+              : FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: MaskedText(
+                    '${shownMoney(s, goal.saved)} / ${shownMoney(s, goal.target)}',
+                    style: t.label.copyWith(color: c.ink),
+                    maxLines: 1,
+                  ),
+                ),
+        ),
+        if (goal != null)
+          GoalRow(progress: goal, celebrate: true, onTap: () => showGoalEditor(context))
+        else
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-            child: Text(
-              'of ${shownMoney(s, e)} expected',
-              key: const Key('expected-in'),
-              style: t.caption,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'No savings goal yet. A fixed amount or a share of income each month.',
+                  style: t.caption,
+                ),
+                const SizedBox(height: Space.s3),
+                LucentButton('Set goal', onPressed: () => showGoalEditor(context)),
+              ],
             ),
           ),
-        const SizedBox(height: 24),
-        const Hairline(indent: 0),
-        const SectionTitle('Savings goal'),
-        if (s.goalProgress case final p?)
-          GoalRow(progress: p, onTap: () => showGoalEditor(context))
-        else
-          ListTile(
-            title: Text('No savings goal yet', style: t.body.copyWith(color: c.ink2)),
-            subtitle: const Text('A fixed amount or a share of income each month.'),
-            trailing: TextButton(onPressed: () => showGoalEditor(context), child: const Text('Set goal')),
-          ),
-        const SizedBox(height: 8),
-        const Hairline(indent: 0),
         const SectionTitle('Budgets'),
         if (lines.isEmpty)
           Padding(
@@ -100,16 +118,21 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _Figure extends StatelessWidget {
-  const _Figure({required this.label, required this.child});
+  const _Figure({required this.label, required this.child, this.sub});
   final String label;
   final Widget child;
+  final String? sub;
   @override
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: context.text.caption),
+          Text(label, style: context.text.label),
           const SizedBox(height: 4),
           FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: child),
+          if (sub != null) ...[
+            const SizedBox(height: 2),
+            MaskedText(sub!, key: const Key('expected-in'), style: context.text.caption),
+          ],
         ],
       );
 }
