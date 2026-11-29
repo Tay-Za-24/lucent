@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucent/data/goal.dart';
 import 'package:lucent/data/models.dart';
-import 'package:lucent/screens/home.dart';
 import 'package:lucent/theme.dart';
+import 'package:lucent/main.dart';
+import 'package:lucent/screens/home.dart';
 import 'package:lucent/widgets/common.dart';
 import 'package:lucent/widgets/pixel.dart';
 
@@ -61,7 +62,52 @@ void main() {
     await tapAndSettle(tester, nav('Entries'));
     await tapAndSettle(tester, nav('Home'));
     expect(find.byKey(const Key('crystal-glint')), findsNothing);
+    // A fresh tree remounts Home's GoalRow; the store remembers the month.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(LucentApp(store: store));
+    await tester.pumpAndSettle();
+    expect(find.text('Goal reached'), findsOneWidget);
+    expect(find.byKey(const Key('crystal-glint')), findsNothing);
     expect(haptics.where((h) => h == 'HapticFeedbackType.mediumImpact').length, 1);
+  });
+
+  testWidgets('goal bar and percent stay accent at 85% or more', (tester) async {
+    final store = await openApp(tester);
+    await onboard(tester);
+    final salary = store.activeCategories(Kind.income).first.id;
+    await tester.runAsync(() async {
+      await store.saveEntry(
+          kind: Kind.income, amount: 100000, categoryId: salary, date: DateTime.now());
+      await store.setGoal(const SavingsGoal(GoalKind.amount, 110000));
+    });
+    await tester.pumpAndSettle();
+    final accent = Theme.of(tester.element(find.byType(HomeScreen))).extension<LucentColors>()!.accent;
+    final bar = tester.widget<DitherBar>(
+        find.descendant(of: find.byType(GoalRow), matching: find.byType(DitherBar)));
+    expect(bar.percent, greaterThanOrEqualTo(85));
+    expect(bar.color, accent);
+    final pct = tester.widget<Text>(find.descendant(
+        of: find.byType(GoalRow),
+        matching: find.byWidgetPredicate(
+            (w) => w is Text && RegExp(r'^\d+%$').hasMatch(w.data ?? ''))));
+    expect(pct.style?.color, accent);
+  });
+
+  testWidgets('zero limit with spend: full over bar, no percent', (tester) async {
+    final store = await openApp(tester);
+    await onboard(tester);
+    final food = store.activeCategories(Kind.expense).first.id;
+    await tester.runAsync(() async {
+      await store.saveEntry(
+          kind: Kind.expense, amount: 500, categoryId: food, date: DateTime.now());
+      await store.setBase(food, 0);
+    });
+    await tester.pumpAndSettle();
+    expect(find.byType(BudgetRow), findsOneWidget);
+    final bar = tester.widget<DitherBar>(find.byType(DitherBar));
+    expect(bar.percent, greaterThan(100));
+    expect(find.textContaining('%'), findsNothing);
+    expect(find.textContaining('Over by'), findsOneWidget);
   });
 
   testWidgets('home fits 320dp at 1.6x', (tester) async {

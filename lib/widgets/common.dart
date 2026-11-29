@@ -140,6 +140,7 @@ class BudgetRow extends StatelessWidget {
     if (limit == null) {
       status = Text('NO LIMIT', style: t.label);
     } else {
+      // A zero limit with spend has no real percentage: full bar, no figure.
       pct = limit <= 0 ? (line.spent > 0 ? 101.0 : 0.0) : line.spent * 100 / limit;
       final over = line.left < 0;
       final label = over ? 'Over by ${fmt(-line.left)}' : '${fmt(line.left)} left';
@@ -182,7 +183,7 @@ class BudgetRow extends StatelessWidget {
               const SizedBox(height: 8),
               Padding(
                 padding: const EdgeInsets.only(left: 16),
-                child: _MeterRow(percent: pct, height: 8),
+                child: _MeterRow(percent: pct, height: 8, showPercent: limit! > 0),
               ),
             ],
           ],
@@ -194,9 +195,18 @@ class BudgetRow extends StatelessWidget {
 
 /// A [DitherBar] with its rounded percent beside it, in the bar's colour.
 class _MeterRow extends StatelessWidget {
-  const _MeterRow({required this.percent, required this.height});
+  const _MeterRow({
+    required this.percent,
+    required this.height,
+    this.color,
+    this.showPercent = true,
+  });
   final double percent;
   final double height;
+
+  /// Overrides [meterColor] for the bar and the percent.
+  final Color? color;
+  final bool showPercent;
 
   @override
   Widget build(BuildContext context) {
@@ -204,13 +214,15 @@ class _MeterRow extends StatelessWidget {
     final c = context.colors;
     return Row(
       children: [
-        Expanded(child: DitherBar(percent: percent, height: height)),
-        const SizedBox(width: 8),
-        MaskedText(
-          shownPercent(s, percent.round()),
-          style: context.text.label.copyWith(color: meterColor(c, percent)),
-          maxLines: 1,
-        ),
+        Expanded(child: DitherBar(percent: percent, height: height, color: color)),
+        if (showPercent) ...[
+          const SizedBox(width: 8),
+          MaskedText(
+            shownPercent(s, percent.round()),
+            style: context.text.label.copyWith(color: color ?? meterColor(c, percent)),
+            maxLines: 1,
+          ),
+        ],
       ],
     );
   }
@@ -349,7 +361,7 @@ class GoalRow extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _MeterRow(percent: percent, height: 12),
+            _MeterRow(percent: percent, height: 12, color: context.colors.accent),
             const SizedBox(height: 8),
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,

@@ -580,10 +580,13 @@ Color meterColor(LucentColors c, double percent) {
 
 /// Pixel progress bar: solid fill, a checkerboard edge, a dotted empty track.
 class DitherBar extends StatefulWidget {
-  const DitherBar({super.key, required this.percent, this.height = 8});
+  const DitherBar({super.key, required this.percent, this.height = 8, this.color});
 
   final double percent;
   final double height;
+
+  /// Fill colour; defaults to [meterColor] for [percent].
+  final Color? color;
 
   @override
   State<DitherBar> createState() => DitherBarState();
@@ -654,7 +657,7 @@ class DitherBarState extends State<DitherBar>
       child: CustomPaint(
         painter: _DitherPainter(
           progress: shown,
-          fill: meterColor(c, widget.percent),
+          fill: widget.color ?? meterColor(c, widget.percent),
           track: c.ink3,
         ),
       ),

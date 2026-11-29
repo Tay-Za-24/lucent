@@ -6,18 +6,7 @@ import 'package:lucent/widgets/common.dart';
 import 'package:lucent/widgets/controls.dart';
 import 'package:lucent/widgets/pixel.dart';
 
-/// Records `HapticFeedback.*` calls made while [tester] runs.
-List<String> captureHaptics(WidgetTester tester) {
-  final log = <String>[];
-  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform, (call) async {
-    if (call.method == 'HapticFeedback.vibrate') log.add(call.arguments as String);
-    return null;
-  });
-  addTearDown(() => tester.binding.defaultBinaryMessenger
-      .setMockMethodCallHandler(SystemChannels.platform, null));
-  return log;
-}
+import 'helpers.dart';
 
 Widget host(Widget child, {double scale = 1}) => MaterialApp(
       theme: buildTheme(Brightness.light),
