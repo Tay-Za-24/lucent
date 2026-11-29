@@ -1,0 +1,30 @@
+<!-- @dsCard group="Data" height=250 subtitle="Money in Geist Mono; the symbol small and quiet; hidden amounts turn to pixel blocks" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Amount — preview</title>
+<style>
+  body { margin: 0; }
+  .wrap { display: grid; gap: var(--space-4); padding: var(--space-4); }
+  .pair { display: flex; gap: var(--space-6); flex-wrap: wrap; align-items: end; }
+  .col { display: grid; gap: 4px; }
+</style></head>
+<body class="lc-root">
+<div class="wrap">
+  <div class="pair">
+    <div class="col"><span class="lc-label">Net</span>
+      <span class="lc-amt lc-amt--display"><span class="lc-amt-sym">K</span>412,500</span></div>
+    <div class="col"><span class="lc-label">Net · hidden</span>
+      <span class="lc-amt lc-amt--display" role="img" aria-label="Amount hidden"><span class="lc-amt-sym">K</span><span class="lc-mask"></span></span></div>
+  </div>
+  <div class="pair">
+    <div class="col"><span class="lc-label">In</span><span class="lc-amt lc-amt--body lc-amt--income">+K 1,200,000</span></div>
+    <div class="col"><span class="lc-label">Out</span><span class="lc-amt lc-amt--body">K 787,500</span></div>
+    <div class="col"><span class="lc-label">Over by</span><span class="lc-amt lc-amt--body lc-amt--over">K 10,000</span></div>
+    <div class="col"><span class="lc-label">Out · hidden</span><span class="lc-amt lc-amt--body" role="img" aria-label="Amount hidden">K <span class="lc-mask"></span></span></div>
+  </div>
+  <div class="pair">
+    <div class="col"><span class="lc-label">Negative net</span><span class="lc-amt lc-amt--headline"><span class="lc-amt-sym">−K</span>36,200</span></div>
+  </div>
+</div>
+</body>
+</html>

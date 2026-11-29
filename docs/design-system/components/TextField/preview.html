@@ -1,0 +1,18 @@
+<!-- @dsCard group="Inputs" height=260 subtitle="Labels sit above the box, never on its border" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Text field — preview</title>
+<style> body { margin: 0; } .wrap { display: grid; gap: var(--space-5); padding: var(--space-4); max-width: 380px; } </style></head>
+<body class="lc-root">
+<div class="wrap">
+  <label class="lc-field"><span class="lc-label">Limit</span>
+    <span class="lc-input"><span class="lc-amt-sym">K</span><input inputmode="numeric" value="200000"></span>
+    <span class="lc-help">Leave empty for none.</span></label>
+  <label class="lc-field"><span class="lc-label">Note</span>
+    <span class="lc-input"><input placeholder="Optional"></span></label>
+  <label class="lc-field is-error"><span class="lc-label">Amount</span>
+    <span class="lc-input"><span class="lc-amt-sym">K</span><input inputmode="numeric" value=""></span>
+    <span class="lc-help">Enter an amount greater than zero.</span></label>
+</div>
+</body>
+</html>

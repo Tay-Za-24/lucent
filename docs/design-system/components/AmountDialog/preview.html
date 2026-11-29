@@ -1,0 +1,74 @@
+<!-- @dsCard group="Overlays" height=720 subtitle="The amount box, re-spaced: choice first, then the split with its remainder in the header. Try typing." -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Amount dialog — preview</title>
+<style>
+  body { margin: 0; }
+  .stage { padding: var(--space-4); max-width: 400px; }
+</style></head>
+<body class="lc-root">
+<div class="stage">
+  <div class="lc-dialog-wrap">
+    <div class="lc-dialog" role="dialog" aria-labelledby="t">
+      <h2 class="lc-dialog-title" id="t">Personal use · December 2026</h2>
+      <label class="lc-field"><span class="lc-label">Limit</span>
+        <span class="lc-input"><span class="lc-amt-sym">K</span><input id="amt" inputmode="numeric" value="200000"></span>
+        <span class="lc-help">Leave empty for none.</span></label>
+      <div class="lc-seg" role="group" aria-label="Applies to">
+        <button class="lc-seg-item" aria-pressed="true"><span class="lc-label">Only</span>December 2026</button>
+        <button class="lc-seg-item" aria-pressed="false"><span class="lc-label">Usual from</span>December 2026 on</button>
+      </div>
+      <section class="lc-split" id="split">
+        <div class="lc-split-head"><span class="lc-label">Split</span><span class="lc-split-rest" id="rest"></span></div>
+        <div id="parts" class="lc-split"></div>
+        <div><button class="lc-key lc-key--ghost" id="add"><span class="lc-key-face"><span data-icon="plus" data-size="16"></span>Add a part</span></button></div>
+      </section>
+      <div class="lc-dialog-actions">
+        <button class="lc-key lc-key--ghost"><span class="lc-key-face">Cancel</span></button>
+        <button class="lc-key lc-key--primary"><span class="lc-key-face">Save</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  var parts = [['Books', '50000'], ['Snacks', '80000']];
+  var esc = function (v) { return String(v).replace(/[&"<>]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+  var fmt = function (n) { return 'K ' + Math.abs(n).toLocaleString('en-US'); };
+  function render() {
+    var box = document.getElementById('parts');
+    box.innerHTML = parts.map(function (p, i) {
+      return '<div class="lc-part">' +
+        '<label class="lc-field"><span class="lc-label">Name</span><span class="lc-input"><input data-i="' + i + '" data-k="0" value="' + esc(p[0]) + '" placeholder="Books"></span></label>' +
+        '<label class="lc-field"><span class="lc-label">Amount</span><span class="lc-input"><span class="lc-amt-sym">K</span><input inputmode="numeric" data-i="' + i + '" data-k="1" value="' + esc(p[1]) + '"></span></label>' +
+        '<button class="lc-key lc-key--ghost lc-key--icon" aria-label="Remove part" data-rm="' + i + '"><span class="lc-key-face"><span data-icon="close" data-size="16"></span></span></button>' +
+        '</div>';
+    }).join('');
+    Lucent.hydrate(box);
+    update();
+  }
+  function update() {
+    var total = +(document.getElementById('amt').value.replace(/\D/g, '')) || 0;
+    var split = document.getElementById('split');
+    split.hidden = !total;
+    var rest = document.getElementById('rest');
+    var sum = parts.reduce(function (s, p) { return s + (+(p[1].replace(/\D/g, '')) || 0); }, 0);
+    var left = total - sum;
+    rest.className = 'lc-split-rest' + (left < 0 ? ' is-over' : left === 0 ? ' is-done' : '');
+    rest.textContent = !parts.length ? '' : left > 0 ? 'Not split yet ' + fmt(left) : left === 0 ? 'Fully split' : 'Over by ' + fmt(left);
+  }
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t.dataset.i !== undefined) parts[+t.dataset.i][+t.dataset.k] = t.value;
+    update();
+  });
+  document.addEventListener('click', function (e) {
+    var rm = e.target.closest('[data-rm]');
+    if (rm) { parts.splice(+rm.dataset.rm, 1); render(); }
+    if (e.target.closest('#add')) { parts.push(['', '']); render(); }
+    var seg = e.target.closest('.lc-seg-item');
+    if (seg) seg.parentNode.querySelectorAll('.lc-seg-item').forEach(function (x) { x.setAttribute('aria-pressed', x === seg ? 'true' : 'false'); });
+  });
+  render();
+</script>
+</body>
+</html>

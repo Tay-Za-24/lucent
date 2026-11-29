@@ -1,0 +1,21 @@
+<!-- @dsCard group="Navigation" height=200 subtitle="Top bar with the hide-amounts eye, and the tab bar with pixel icons" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Navigation — preview</title>
+<style> body { margin: 0; } .frame { max-width: 400px; display: grid; gap: var(--space-5); padding: var(--space-4) 0; } </style></head>
+<body class="lc-root">
+<div class="frame">
+  <div class="lc-topbar" style="padding-top: 0">
+    <span class="lc-month">November 2026</span>
+    <button class="lc-key lc-key--ghost lc-key--icon" aria-label="Hide amounts" onclick="var s=this.querySelector('[data-icon]');s.setAttribute('data-icon',s.getAttribute('data-icon')==='eye'?'eye-off':'eye');Lucent.hydrate(this)"><span class="lc-key-face"><span data-icon="eye"></span></span></button>
+  </div>
+  <nav class="lc-nav" aria-label="Main">
+    <a class="lc-nav-item" aria-current="page"><span data-icon="home"></span><span class="lc-label">Home</span></a>
+    <a class="lc-nav-item"><span data-icon="entries"></span><span class="lc-label">Entries</span></a>
+    <a class="lc-nav-item"><span data-icon="budgets"></span><span class="lc-label">Budgets</span></a>
+    <a class="lc-nav-item"><span data-icon="history"></span><span class="lc-label">History</span></a>
+    <a class="lc-nav-item"><span data-icon="settings"></span><span class="lc-label">Settings</span></a>
+  </nav>
+</div>
+</body>
+</html>

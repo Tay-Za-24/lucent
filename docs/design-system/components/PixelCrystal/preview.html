@@ -1,0 +1,29 @@
+<!-- @dsCard group="Foundations" height=230 subtitle="The logo as a pixel sprite, with its one celebratory glint" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Pixel crystal — preview</title>
+<style>
+  body { margin: 0; }
+  .row { display: flex; flex-wrap: wrap; gap: var(--space-6); align-items: center; padding: var(--space-5) var(--space-4); }
+  .gem { position: relative; width: 90px; height: 102px; }
+  .gem .spark { position: absolute; right: -10px; top: 4px; width: 18px; height: 18px; color: var(--accent); opacity: 0; }
+  .gem.glint .spark { animation: spark 900ms steps(1) 1; }
+  @keyframes spark { 0% { opacity: 0 } 15% { opacity: 1; transform: scale(.6) } 35% { opacity: 1; transform: scale(1) } 60% { opacity: 1; transform: scale(.6) } 75% { opacity: 0 } }
+  .copy { display: grid; gap: var(--space-2); max-width: 220px; }
+  .pixel-display { font-family: var(--font-pixel); font-size: 22px; line-height: 24px; letter-spacing: .5px; color: var(--ink); }
+</style></head>
+<body class="lc-root">
+<div class="row">
+  <div class="gem lc-anim" id="gem"><span data-crystal="102"></span>
+    <svg class="spark" viewBox="0 0 5 5" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="1" height="5" fill="currentColor"/><rect x="0" y="2" width="5" height="1" fill="currentColor"/></svg>
+  </div>
+  <div class="copy">
+    <span class="pixel-display">GOAL REACHED</span>
+    <span class="lc-row-sub">K 1,080,000 saved this month.</span>
+    <div><button class="lc-key" onclick="var g=document.getElementById('gem');g.classList.remove('glint');void g.offsetWidth;g.classList.add('glint')"><span class="lc-key-face">Play glint</span></button></div>
+  </div>
+  <span data-crystal="34"></span>
+</div>
+<script>setTimeout(function () { document.getElementById('gem').classList.add('glint'); }, 400);</script>
+</body>
+</html>

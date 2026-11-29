@@ -1,0 +1,55 @@
+<!-- @dsCard group="Direction" height=560 page=true subtitle="Pick the signature colour. Fluorite is in the tokens now; the other two are ready to swap in." -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Palette options — preview</title>
+<style>
+  body { margin: 0; }
+  .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-5); padding: var(--space-4); }
+  .opt { display: grid; gap: var(--space-3); }
+  .name { display: flex; justify-content: space-between; align-items: baseline; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+  .mini { padding: var(--space-3); display: grid; gap: var(--space-2); box-shadow: 0 0 0 1px var(--line); }
+  .mini.d { --m-bg: #0D0E12; --m-ink: #ECEAE4; --m-ink2: #A2A6B2; --m-dot: #737885; }
+  .mini.l { --m-bg: #F2F3F5; --m-ink: #16181E; --m-ink2: #525866; --m-dot: #7D838F; }
+  .mini { background: var(--m-bg); color: var(--m-ink); }
+  .mini .lc-label { color: var(--m-ink2); font-size: 11px; }
+  .mini .lc-amt { font-size: 20px; font-weight: 600; color: var(--m-ink); }
+  .mini .lc-amt-sym { color: var(--m-ink2); }
+  .mini .lc-dither { background-image: conic-gradient(var(--m-dot) 25%, transparent 0); --bar-c: var(--m-acc); }
+  .mini .lc-key { filter: drop-shadow(0 3px 0 var(--m-key)); }
+  .mini .lc-key-face { background: var(--m-acc); color: var(--m-on); min-height: 32px; font-size: 12px; padding: 0 var(--space-3); box-shadow: none; }
+  .mini .inc { color: var(--m-acc); font-family: var(--font-mono); font-size: 13px; }
+  .fluorite .d { --m-acc: #7DDBC4; --m-key: #2F8F7A; --m-on: #0D0E12; } .fluorite .l { --m-acc: #0F7260; --m-key: #0A4A3E; --m-on: #FFFFFF; }
+  .amethyst .d { --m-acc: #B9A9F6; --m-key: #6B56C9; --m-on: #0D0E12; } .amethyst .l { --m-acc: #5B45C4; --m-key: #3A2A8A; --m-on: #FFFFFF; }
+  .citrine .d { --m-acc: #EFC46B; --m-key: #A07A22; --m-on: #0D0E12; } .citrine .l { --m-acc: #7E5500; --m-key: #4F3500; --m-on: #FFFFFF; }
+  .why { font-size: 13px; line-height: 18px; color: var(--ink-2); margin: 0; }
+</style></head>
+<body class="lc-root">
+<div class="opts">
+  <div class="opt fluorite">
+    <div class="name"><span class="lc-row-name">Fluorite</span><span class="lc-tag lc-tag--own">In use</span></div>
+    <div class="pair">
+      <div class="mini d"><span class="lc-label">Net</span><span class="lc-amt"><span class="lc-amt-sym">K</span>412,500</span><span class="inc">+K 1,200,000</span><div class="lc-dither" data-value="62"><div class="lc-dither-fill"></div></div><div><span class="lc-key"><span class="lc-key-face">Save</span></span></div></div>
+      <div class="mini l"><span class="lc-label">Net</span><span class="lc-amt"><span class="lc-amt-sym">K</span>412,500</span><span class="inc">+K 1,200,000</span><div class="lc-dither" data-value="62"><div class="lc-dither-fill"></div></div><div><span class="lc-key"><span class="lc-key-face">Save</span></span></div></div>
+    </div>
+    <p class="why">A cool mineral green. Calm on obsidian, reads as "money in" without shouting, and stays clear of the amber and coral used for warnings.</p>
+  </div>
+  <div class="opt amethyst">
+    <div class="name"><span class="lc-row-name">Amethyst</span><span class="lc-tag">Option</span></div>
+    <div class="pair">
+      <div class="mini d"><span class="lc-label">Net</span><span class="lc-amt"><span class="lc-amt-sym">K</span>412,500</span><span class="inc">+K 1,200,000</span><div class="lc-dither" data-value="62"><div class="lc-dither-fill"></div></div><div><span class="lc-key"><span class="lc-key-face">Save</span></span></div></div>
+      <div class="mini l"><span class="lc-label">Net</span><span class="lc-amt"><span class="lc-amt-sym">K</span>412,500</span><span class="inc">+K 1,200,000</span><div class="lc-dither" data-value="62"><div class="lc-dither-fill"></div></div><div><span class="lc-key"><span class="lc-key-face">Save</span></span></div></div>
+    </div>
+    <p class="why">Soft violet, the most "crystal" of the three. More playful; income reads less obviously as money.</p>
+  </div>
+  <div class="opt citrine">
+    <div class="name"><span class="lc-row-name">Citrine</span><span class="lc-tag">Option</span></div>
+    <div class="pair">
+      <div class="mini d"><span class="lc-label">Net</span><span class="lc-amt"><span class="lc-amt-sym">K</span>412,500</span><span class="inc">+K 1,200,000</span><div class="lc-dither" data-value="62"><div class="lc-dither-fill"></div></div><div><span class="lc-key"><span class="lc-key-face">Save</span></span></div></div>
+      <div class="mini l"><span class="lc-label">Net</span><span class="lc-amt"><span class="lc-amt-sym">K</span>412,500</span><span class="inc">+K 1,200,000</span><div class="lc-dither" data-value="62"><div class="lc-dither-fill"></div></div><div><span class="lc-key"><span class="lc-key-face">Save</span></span></div></div>
+    </div>
+    <p class="why">Warm gold, like coins on obsidian. The richest look, but "near the limit" would have to move from amber to orange to stay distinct.</p>
+  </div>
+</div>
+</body>
+</html>

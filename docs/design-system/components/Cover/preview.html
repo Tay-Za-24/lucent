@@ -1,0 +1,94 @@
+<!-- @dsCard height=300 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Lucent — cover</title>
+<style>
+  html, body { margin: 0; }
+  .cover { position: relative; width: 960px; height: 300px; background: var(--bg); overflow: hidden; }
+  svg { position: absolute; inset: 0; }
+  .acc { fill: var(--accent); }
+  .key { fill: var(--accent-keycap); }
+  .dot { fill: var(--line-strong); }
+  .warn { fill: var(--caution); }
+  .text { position: absolute; left: 48px; bottom: 44px; max-width: 440px; }
+  .name { font-family: var(--font-mono); font-weight: 600; font-size: 112px; line-height: .95; letter-spacing: -3px; color: var(--ink); margin: 0; }
+  .tag { font-family: var(--font-sans); font-size: 14px; line-height: 20px; color: var(--ink-2); margin: 12px 0 0; }
+</style></head>
+<body>
+<div class="cover">
+  <svg width="960" height="300" viewBox="0 0 960 300" shape-rendering="crispEdges" aria-hidden="true">
+    <!--
+      blocks: accent 160x176 slab over accent-keycap 160x176 offset 12 (shadow-key-accent, doubled); caution 48x16 signal chip; line-strong 16px dots.
+      arrangement: one keycap slab on the left of the zone, then the slab dissolves rightward like the dither bar: a 50% accent checker, then sparse line-strong dots.
+      pattern: dot grid at one spacing step (space-4 = 16px cells, 32px pitch) — chosen because the system is mono, pixel and grid-built, and its signature is the dithered bar.
+      scales: cells space-4 (16), pitch space-6 (32), slab inset space-5/space-7 (24/48), notch-0 corners (hard).
+    -->
+    <rect class="key" x="528" y="60" width="160" height="176"/>
+    <rect class="acc" x="528" y="48" width="160" height="176"/>
+    <rect class="acc" x="688" y="48" width="16" height="16"/>
+    <rect class="acc" x="720" y="48" width="16" height="16"/>
+    <rect class="acc" x="704" y="64" width="16" height="16"/>
+    <rect class="acc" x="736" y="64" width="16" height="16"/>
+    <rect class="acc" x="688" y="80" width="16" height="16"/>
+    <rect class="acc" x="720" y="80" width="16" height="16"/>
+    <rect class="acc" x="704" y="96" width="16" height="16"/>
+    <rect class="acc" x="736" y="96" width="16" height="16"/>
+    <rect class="acc" x="688" y="112" width="16" height="16"/>
+    <rect class="acc" x="720" y="112" width="16" height="16"/>
+    <rect class="acc" x="704" y="128" width="16" height="16"/>
+    <rect class="acc" x="736" y="128" width="16" height="16"/>
+    <rect class="acc" x="688" y="144" width="16" height="16"/>
+    <rect class="acc" x="720" y="144" width="16" height="16"/>
+    <rect class="acc" x="704" y="160" width="16" height="16"/>
+    <rect class="acc" x="736" y="160" width="16" height="16"/>
+    <rect class="acc" x="688" y="176" width="16" height="16"/>
+    <rect class="acc" x="720" y="176" width="16" height="16"/>
+    <rect class="acc" x="704" y="192" width="16" height="16"/>
+    <rect class="acc" x="736" y="192" width="16" height="16"/>
+    <rect class="acc" x="688" y="208" width="16" height="16"/>
+    <rect class="acc" x="720" y="208" width="16" height="16"/>
+    <rect class="dot" x="768" y="48" width="16" height="16"/>
+    <rect class="dot" x="800" y="48" width="16" height="16"/>
+    <rect class="dot" x="832" y="48" width="16" height="16"/>
+    <rect class="dot" x="864" y="48" width="16" height="16"/>
+    <rect class="dot" x="896" y="48" width="16" height="16"/>
+    <rect class="dot" x="928" y="48" width="16" height="16"/>
+    <rect class="dot" x="768" y="80" width="16" height="16"/>
+    <rect class="dot" x="800" y="80" width="16" height="16"/>
+    <rect class="dot" x="832" y="80" width="16" height="16"/>
+    <rect class="dot" x="864" y="80" width="16" height="16"/>
+    <rect class="dot" x="896" y="80" width="16" height="16"/>
+    <rect class="dot" x="928" y="80" width="16" height="16"/>
+    <rect class="dot" x="768" y="112" width="16" height="16"/>
+    <rect class="dot" x="800" y="112" width="16" height="16"/>
+    <rect class="dot" x="832" y="112" width="16" height="16"/>
+    <rect class="dot" x="864" y="112" width="16" height="16"/>
+    <rect class="dot" x="896" y="112" width="16" height="16"/>
+    <rect class="dot" x="928" y="112" width="16" height="16"/>
+    <rect class="dot" x="768" y="144" width="16" height="16"/>
+    <rect class="dot" x="800" y="144" width="16" height="16"/>
+    <rect class="dot" x="832" y="144" width="16" height="16"/>
+    <rect class="dot" x="864" y="144" width="16" height="16"/>
+    <rect class="dot" x="896" y="144" width="16" height="16"/>
+    <rect class="dot" x="928" y="144" width="16" height="16"/>
+    <rect class="dot" x="768" y="176" width="16" height="16"/>
+    <rect class="dot" x="800" y="176" width="16" height="16"/>
+    <rect class="dot" x="832" y="176" width="16" height="16"/>
+    <rect class="dot" x="864" y="176" width="16" height="16"/>
+    <rect class="dot" x="896" y="176" width="16" height="16"/>
+    <rect class="dot" x="928" y="176" width="16" height="16"/>
+    <rect class="dot" x="768" y="208" width="16" height="16"/>
+    <rect class="dot" x="800" y="208" width="16" height="16"/>
+    <rect class="dot" x="832" y="208" width="16" height="16"/>
+    <rect class="dot" x="864" y="208" width="16" height="16"/>
+    <rect class="dot" x="896" y="208" width="16" height="16"/>
+    <rect class="dot" x="928" y="208" width="16" height="16"/>
+    <rect class="warn" x="896" y="248" width="48" height="16"/>
+  </svg>
+  <div class="text">
+    <p class="name">Lucent</p>
+    <p class="tag">Private budgeting, set in mono and lit in pixels.</p>
+  </div>
+</div>
+</body>
+</html>

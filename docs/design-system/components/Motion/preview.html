@@ -1,0 +1,32 @@
+<!-- @dsCard group="Foundations" height=260 page=true subtitle="Motion moves in pixel steps and stays small. Tap to try each one." -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Motion — preview</title>
+<style>
+  body { margin: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-5); padding: var(--space-4); }
+  .demo { display: grid; gap: var(--space-3); align-content: start; }
+  .swap { position: relative; height: 32px; }
+  .swap > * { position: absolute; left: 0; top: 0; }
+  .swap .mask-on { opacity: 0; }
+  .swap.hidden .digits { animation: out 160ms steps(4) forwards; }
+  .swap.hidden .mask-on { animation: in 160ms steps(4) forwards; }
+  .swap.shown .digits { animation: in 160ms steps(4) forwards; }
+  .swap.shown .mask-on { animation: out 160ms steps(4) forwards; }
+  @keyframes out { to { opacity: 0 } } @keyframes in { from { opacity: 0 } to { opacity: 1 } }
+</style></head>
+<body class="lc-root">
+<div class="grid">
+  <div class="demo"><span class="lc-label">Stepped fill · 480ms, 12 steps</span>
+    <div class="lc-meter" id="m"><div class="lc-dither" data-value="72"><div class="lc-dither-fill"></div></div><span class="lc-label">72%</span></div>
+    <div><button class="lc-key" onclick="Lucent.hydrate(document.getElementById('m'))"><span class="lc-key-face">Fill</span></button></div></div>
+  <div class="demo"><span class="lc-label">Hide amounts · 160ms dissolve</span>
+    <div class="swap lc-anim" id="s"><span class="lc-amt lc-amt--headline digits"><span class="lc-amt-sym">K</span>412,500</span>
+      <span class="lc-amt lc-amt--headline mask-on"><span class="lc-amt-sym">K</span><span class="lc-mask"></span></span></div>
+    <div><button class="lc-key lc-key--ghost" onclick="var s=document.getElementById('s');var h=!s.classList.contains('hidden');s.classList.toggle('hidden',h);s.classList.toggle('shown',!h)"><span class="lc-key-face"><span data-icon="eye-off" data-size="16"></span>Toggle</span></button></div></div>
+  <div class="demo"><span class="lc-label">Press · 60ms drop + haptic</span>
+    <div><button class="lc-key lc-key--primary"><span class="lc-key-face">Save</span></button></div>
+    <span class="lc-row-sub">The face drops into its shadow in one frame. No easing, no bounce.</span></div>
+</div>
+</body>
+</html>

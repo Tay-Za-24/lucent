@@ -1,0 +1,49 @@
+<!-- @dsCard group="Screens" height=860 page=true subtitle="Plan, with a split category hanging on its tree" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Plan — sample screen</title>
+<style>
+  body { margin: 0; padding: var(--space-4) 0; }
+  .bar { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-2); padding: var(--space-4) var(--space-3); }
+  .bar .lc-month { text-align: center; }
+  .head { display: grid; grid-template-columns: auto 1fr auto; column-gap: var(--space-3); align-items: start; padding: var(--space-4); }
+  .end { display: grid; justify-items: end; gap: 4px; }
+  .tree { padding: 0 var(--space-4) var(--space-3) 28px; margin-top: -8px; }
+  .tot { display: flex; justify-content: space-between; padding: var(--space-2) var(--space-4); }
+  .tot .lc-row-name { font-weight: 400; color: var(--ink-2); }
+  .goal { display: flex; justify-content: space-between; align-items: baseline; padding: var(--space-3) var(--space-4) var(--space-6); }
+  .back { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4) 0; color: var(--ink-2); }
+</style></head>
+<body class="lc-root">
+<div class="lc-phone">
+  <div class="back"><span data-icon="chevron-left" data-size="16"></span><span class="lc-label">Plan ahead</span></div>
+  <div class="bar">
+    <button class="lc-key lc-key--icon" aria-label="Previous month"><span class="lc-key-face"><span data-icon="chevron-left"></span></span></button>
+    <span class="lc-month">December 2026</span>
+    <button class="lc-key lc-key--icon" aria-label="Next month"><span class="lc-key-face"><span data-icon="chevron-right"></span></span></button>
+  </div>
+  <div class="lc-section" style="padding-top: var(--space-4)"><span class="lc-label">Income</span></div>
+  <div class="head"><span class="lc-swatch" style="background: var(--cat-3)"></span><span class="lc-row-name">Salary</span>
+    <div class="end"><span class="lc-amt lc-amt--body">K 1,200,000</span><span class="lc-tag">Usual</span></div></div>
+  <div class="lc-section"><span class="lc-label">Expenses</span></div>
+  <div class="head"><span class="lc-swatch" style="background: var(--cat-6)"></span><span class="lc-row-name">Personal use</span>
+    <div class="end"><span class="lc-amt lc-amt--body">K 200,000</span><span class="lc-tag lc-tag--own">This month</span></div></div>
+  <div class="tree"><ul class="lc-tree">
+    <li><span class="lc-twig"></span><span class="lc-tree-name">Books</span><span class="lc-tree-amt">K 50,000</span></li>
+    <li><span class="lc-twig"></span><span class="lc-tree-name">Snacks</span><span class="lc-tree-amt">K 80,000</span></li>
+    <li class="is-rest"><span class="lc-twig"></span><span class="lc-tree-name">not split yet</span><span class="lc-tree-amt">K 70,000</span></li>
+  </ul></div>
+  <div class="lc-hair"></div>
+  <div class="head"><span class="lc-swatch" style="background: var(--cat-2)"></span><span class="lc-row-name">Food</span>
+    <div class="end"><span class="lc-amt lc-amt--body">K 50,000</span><span class="lc-tag">Usual</span></div></div>
+  <div class="lc-hair"></div>
+  <div class="head"><span class="lc-swatch" style="background: var(--cat-1)"></span><span class="lc-row-name">Rent</span>
+    <div class="end"><span class="lc-amt lc-amt--body">K 450,000</span><span class="lc-tag">Usual</span></div></div>
+  <div class="lc-section"><span class="lc-label">Totals</span></div>
+  <div class="tot"><span class="lc-row-name">Expected in</span><span class="lc-amt lc-amt--body">K 1,200,000</span></div>
+  <div class="tot"><span class="lc-row-name">Planned out</span><span class="lc-amt lc-amt--body">K 700,000</span></div>
+  <div class="tot"><span class="lc-row-name">Left to save</span><span class="lc-amt lc-amt--body" style="color: var(--accent)">K 500,000</span></div>
+  <div class="goal"><span class="lc-label">Savings goal · K 400,000</span><span class="lc-label" style="color: var(--accent)">On track</span></div>
+</div>
+</body>
+</html>

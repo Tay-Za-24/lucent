@@ -1,0 +1,61 @@
+<!-- @dsCard group="Screens" height=900 page=true subtitle="Home, put together from the parts above" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Home — sample screen</title>
+<style>
+  body { margin: 0; padding: var(--space-4) 0; }
+  .figs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); padding: var(--space-5) var(--space-4) 0; }
+  .fig { display: grid; gap: 4px; }
+  .net { padding: var(--space-4) var(--space-4) 0; display: grid; gap: 4px; }
+  .goal { padding: 0 var(--space-4); display: grid; gap: var(--space-2); }
+  .fab { position: absolute; right: var(--space-4); bottom: 76px; }
+  .spacer { height: 88px; }
+</style></head>
+<body class="lc-root">
+<div class="lc-phone">
+  <div class="lc-topbar">
+    <span class="lc-month">November 2026</span>
+    <button class="lc-key lc-key--ghost lc-key--icon" aria-label="Hide amounts"><span class="lc-key-face"><span data-icon="eye"></span></span></button>
+  </div>
+  <div class="net"><span class="lc-label">Net</span>
+    <span class="lc-amt lc-amt--display"><span class="lc-amt-sym">K</span>412,500</span></div>
+  <div class="figs">
+    <div class="fig"><span class="lc-label">In</span><span class="lc-amt lc-amt--body lc-amt--income">+K 1,200,000</span><span class="lc-row-sub">of K 1,200,000 expected</span></div>
+    <div class="fig"><span class="lc-label">Out</span><span class="lc-amt lc-amt--body">K 787,500</span></div>
+  </div>
+  <div class="lc-section"><span class="lc-label">Savings goal</span><span class="lc-label" style="color: var(--ink)">K 412,500 / K 1,080,000</span></div>
+  <div class="goal"><div class="lc-meter"><div class="lc-dither lc-dither--thick" data-value="38"><div class="lc-dither-fill"></div></div><span class="lc-label">38%</span></div>
+    <span class="lc-row-sub">K 667,500 to go · 90% of income</span></div>
+  <div class="lc-section"><span class="lc-label">Budgets</span></div>
+  <div class="lc-row">
+    <span class="lc-swatch" style="background: var(--cat-2)"></span>
+    <div><div class="lc-row-name">Food</div><div class="lc-row-sub">K 32,400 of K 50,000 spent</div></div>
+    <div class="lc-row-end"><span class="lc-amt lc-amt--body">K 17,600 left</span></div>
+    <div class="lc-row-bar lc-meter"><div class="lc-dither" data-value="65"><div class="lc-dither-fill"></div></div><span class="lc-label">65%</span></div>
+  </div>
+  <div class="lc-hair"></div>
+  <div class="lc-row">
+    <span class="lc-swatch" style="background: var(--cat-6)"></span>
+    <div><div class="lc-row-name">Personal use</div><div class="lc-row-sub">K 210,000 of K 200,000 spent</div></div>
+    <div class="lc-row-end"><span class="lc-amt lc-amt--body lc-amt--over">Over by K 10,000</span></div>
+    <div class="lc-row-bar lc-meter is-over"><div class="lc-dither" data-value="105"><div class="lc-dither-fill"></div></div><span class="lc-label">105%</span></div>
+  </div>
+  <div class="lc-hair"></div>
+  <div class="lc-row">
+    <span class="lc-swatch" style="background: var(--cat-1)"></span>
+    <div><div class="lc-row-name">Transport</div><div class="lc-row-sub">K 38,000 of K 45,000 spent</div></div>
+    <div class="lc-row-end"><span class="lc-amt lc-amt--body" style="color: var(--caution)">K 7,000 left</span></div>
+    <div class="lc-row-bar lc-meter is-caution"><div class="lc-dither" data-value="84"><div class="lc-dither-fill"></div></div><span class="lc-label">84%</span></div>
+  </div>
+  <div class="spacer"></div>
+  <button class="lc-key lc-key--primary lc-key--fab fab" aria-label="Add entry"><span class="lc-key-face"><span data-icon="plus"></span></span></button>
+  <nav class="lc-nav" aria-label="Main">
+    <a class="lc-nav-item" aria-current="page"><span data-icon="home"></span><span class="lc-label">Home</span></a>
+    <a class="lc-nav-item"><span data-icon="entries"></span><span class="lc-label">Entries</span></a>
+    <a class="lc-nav-item"><span data-icon="budgets"></span><span class="lc-label">Budgets</span></a>
+    <a class="lc-nav-item"><span data-icon="history"></span><span class="lc-label">History</span></a>
+    <a class="lc-nav-item"><span data-icon="settings"></span><span class="lc-label">Settings</span></a>
+  </nav>
+</div>
+</body>
+</html>

@@ -1,0 +1,24 @@
+<!-- @dsCard group="Data" height=220 subtitle="Pixel progress: a solid fill, a dithered edge and a sparse dotted track" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Dither bar — preview</title>
+<style>
+  body { margin: 0; }
+  .wrap { display: grid; gap: var(--space-4); padding: var(--space-4); max-width: 420px; }
+  .cap { display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .replay { justify-self: start; }
+</style></head>
+<body class="lc-root">
+<div class="wrap" id="bars">
+  <div><div class="cap"><span class="lc-label">Savings goal</span></div>
+    <div class="lc-meter"><div class="lc-dither lc-dither--thick" data-value="38"><div class="lc-dither-fill"></div></div><span class="lc-label">38%</span></div></div>
+  <div><div class="cap"><span class="lc-label">Food · near the limit</span></div>
+    <div class="lc-meter is-caution"><div class="lc-dither" data-value="86"><div class="lc-dither-fill"></div></div><span class="lc-label">86%</span></div></div>
+  <div><div class="cap"><span class="lc-label">Personal use · over</span></div>
+    <div class="lc-meter is-over"><div class="lc-dither" data-value="105"><div class="lc-dither-fill"></div></div><span class="lc-label">105%</span></div></div>
+  <div><div class="cap"><span class="lc-label">Transport · nothing yet</span></div>
+    <div class="lc-meter"><div class="lc-dither" data-value="0"><div class="lc-dither-fill"></div></div><span class="lc-label">0%</span></div></div>
+  <button class="lc-key replay" onclick="Lucent.hydrate(document.getElementById('bars'))"><span class="lc-key-face">Replay fill</span></button>
+</div>
+</body>
+</html>

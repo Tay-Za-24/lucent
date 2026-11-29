@@ -1,0 +1,17 @@
+<!-- @dsCard group="Actions" height=120 subtitle="Two-way choice as pixel segments, not radio dots" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Choice — preview</title>
+<style> body { margin: 0; } .wrap { padding: var(--space-4); max-width: 420px; } </style></head>
+<body class="lc-root">
+<div class="wrap">
+  <div class="lc-seg" role="group" aria-label="Applies to">
+    <button class="lc-seg-item" aria-pressed="true" onclick="pick(this)"><span class="lc-label">Only</span>December 2026</button>
+    <button class="lc-seg-item" aria-pressed="false" onclick="pick(this)"><span class="lc-label">Usual from</span>December 2026 on</button>
+  </div>
+</div>
+<script>
+  function pick(b) { b.parentNode.querySelectorAll('.lc-seg-item').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); }
+</script>
+</body>
+</html>

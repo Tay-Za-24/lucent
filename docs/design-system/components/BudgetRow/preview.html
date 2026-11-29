@@ -1,0 +1,29 @@
+<!-- @dsCard group="Data" height=250 subtitle="A category's month: name, spent of limit, what's left, and its dither bar" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Budget row — preview</title>
+<style> body { margin: 0; } .list { max-width: 420px; } </style></head>
+<body class="lc-root">
+<div class="list">
+  <div class="lc-row">
+    <span class="lc-swatch" style="background: var(--cat-2)"></span>
+    <div><div class="lc-row-name">Food</div><div class="lc-row-sub">K 32,400 of K 50,000 spent</div></div>
+    <div class="lc-row-end"><span class="lc-amt lc-amt--body">K 17,600 left</span></div>
+    <div class="lc-row-bar lc-meter"><div class="lc-dither" data-value="65"><div class="lc-dither-fill"></div></div><span class="lc-label">65%</span></div>
+  </div>
+  <div class="lc-hair"></div>
+  <div class="lc-row">
+    <span class="lc-swatch" style="background: var(--cat-6)"></span>
+    <div><div class="lc-row-name">Personal use</div><div class="lc-row-sub">K 210,000 of K 200,000 spent</div></div>
+    <div class="lc-row-end"><span class="lc-amt lc-amt--body lc-amt--over">Over by K 10,000</span></div>
+    <div class="lc-row-bar lc-meter is-over"><div class="lc-dither" data-value="105"><div class="lc-dither-fill"></div></div><span class="lc-label">105%</span></div>
+  </div>
+  <div class="lc-hair"></div>
+  <div class="lc-row">
+    <span class="lc-swatch" style="background: var(--cat-4)"></span>
+    <div><div class="lc-row-name">Gifts</div><div class="lc-row-sub">K 4,000 spent</div></div>
+    <div class="lc-row-end"><span class="lc-label">No limit</span></div>
+  </div>
+</div>
+</body>
+</html>
