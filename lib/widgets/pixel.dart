@@ -692,7 +692,7 @@ class _DitherPainter extends CustomPainter {
     canvas.drawRect(
         Rect.fromLTWH(0, 0, math.min(size.width, fillCols * _cell), size.height),
         p);
-    // 2-cell checkerboard edge past the fill (blanks the track beneath it).
+    // 2-cell checkerboard edge past the fill (drawn over the track, which stays visible, as in the CSS).
     if (progress < 1) {
       for (var r = 0; r < rows; r++) {
         for (var k = 0; k < 2; k++) {
@@ -715,6 +715,23 @@ class PixelMask extends StatefulWidget {
 
   final int chars;
   final TextStyle style;
+
+  /// A checker cell (c + r even) is lit at [step] (1..4) when its rank
+  /// ((c + r) ~/ 2) % 4 is below the step, giving four distinct frames.
+  static bool _isLit(int c, int r, int step) =>
+      (r + c) % 2 == 0 && (((c + r) ~/ 2) % 4) < step;
+
+  /// Number of cells drawn at [step] on a [cols] x [rows] cell grid.
+  @visibleForTesting
+  static int litCellsAtStep(int cols, int rows, int step) {
+    var n = 0;
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        if (_isLit(c, r, step)) n++;
+      }
+    }
+    return n;
+  }
 
   @override
   State<PixelMask> createState() => _PixelMaskState();
@@ -759,7 +776,7 @@ class _PixelMaskState extends State<PixelMask>
         textScaler: MediaQuery.textScalerOf(context))
       ..layout();
     final size = Size(widget.chars * tp.width,
-        (style.fontSize ?? 14) * 0.72);
+        MediaQuery.textScalerOf(context).scale(style.fontSize ?? 14) * 0.72);
     tp.dispose();
     final step = (_ctl.value * 4).floor();
     return SizedBox.fromSize(
@@ -788,9 +805,7 @@ class _MaskPainter extends CustomPainter {
     // Ordered dissolve: each step lights a quarter of the lit checker cells.
     for (var r = 0; r * _cell < size.height; r++) {
       for (var c = 0; c * _cell < size.width; c++) {
-        if ((r + c) % 2 != 0) continue;
-        final rank = ((c ~/ 1) + (r ~/ 1) * 3) % 4;
-        if (rank >= step) continue;
+        if (!PixelMask._isLit(c, r, step)) continue;
         canvas.drawRect(Rect.fromLTWH(c * _cell, r * _cell, _cell, _cell), p);
       }
     }

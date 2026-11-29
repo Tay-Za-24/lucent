@@ -112,4 +112,12 @@ void main() {
     expect(find.byType(Text), findsNothing);
     expect(size.height, closeTo(style.fontSize! * 0.72, 0.5));
   });
+
+  test('mask dissolve has four distinct steps', () {
+    final n = [for (var s = 1; s <= 4; s++) PixelMask.litCellsAtStep(8, 8, s)];
+    expect(n[0], lessThan(n[1]));
+    expect(n[1], lessThan(n[2]));
+    expect(n[2], lessThan(n[3]));
+    expect(n[3], 32); // every checker cell of an 8x8 grid
+  });
 }
