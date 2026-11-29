@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 import '../version.dart';
 import '../widgets/common.dart';
+import '../widgets/controls.dart';
+import '../widgets/pixel.dart';
 
 /// Open-source packages the app ships (from `flutter pub deps --no-dev`),
 /// shown one line each. Everything else Flutter registers (the framework,
@@ -108,7 +110,15 @@ class _LicensesScreenState extends State<LicensesScreen> {
     final t = context.text;
     final c = context.colors;
     return Scaffold(
-      appBar: AppBar(title: const Text('Licenses')),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: IconKeycap(
+          PixelIcons.chevronLeft,
+          tooltip: 'Back',
+          onPressed: () => Navigator.maybePop(context),
+        ),
+        title: const Text('Licenses'),
+      ),
       body: MaxWidth(
         child: FutureBuilder(
           future: _groups,
@@ -121,11 +131,7 @@ class _LicensesScreenState extends State<LicensesScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                   child: Row(
                     children: [
-                      Image.asset(
-                        'assets/brand/logo-256.png',
-                        width: 48,
-                        height: 48,
-                      ),
+                      const PixelCrystal(cell: 4),
                       const SizedBox(width: 16),
                       Expanded(
                         child: Column(
@@ -173,12 +179,13 @@ class _LicensesScreenState extends State<LicensesScreen> {
                   const Hairline(indent: 0),
                 ],
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: TextButton(
+                    child: LucentButton(
+                      'Full license texts',
+                      kind: KeycapKind.ghost,
                       onPressed: _fullTexts,
-                      child: const Text('Full license texts'),
                     ),
                   ),
                 ),
@@ -224,19 +231,21 @@ class _Line extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(name, style: t.body),
+                  Text(name, style: t.item),
                   if (subtitle != null) Text(subtitle!, style: t.caption),
                 ],
               ),
             ),
-            Text(type, style: t.caption),
+            Flexible(
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 4,
+                runSpacing: 4,
+                children: [for (final x in type.split(', ')) Tag(x)],
+              ),
+            ),
             const SizedBox(width: 4),
-            trailing ??
-                Icon(
-                  Icons.chevron_right,
-                  size: 20,
-                  color: context.colors.ink3,
-                ),
+            trailing ?? const PixelIcon(PixelIcons.chevronRight, size: 20),
           ],
         ),
       ),
@@ -264,10 +273,9 @@ class _ExpandableLineState extends State<_ExpandableLine> {
           name: g.name,
           type: g.types.join(', '),
           onTap: () => setState(() => _open = !_open),
-          trailing: Icon(
-            _open ? Icons.expand_less : Icons.expand_more,
-            size: 20,
-            color: c.ink3,
+          trailing: RotatedBox(
+            quarterTurns: _open ? 3 : 1,
+            child: const PixelIcon(PixelIcons.chevronRight, size: 20),
           ),
         ),
         if (_open)

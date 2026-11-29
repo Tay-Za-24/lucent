@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'widgets/pixel.dart';
 
 /// Fluorite colour tokens from docs/design-system/tokens.json.
 @immutable
@@ -183,11 +184,9 @@ ThemeData buildTheme(Brightness b) {
     surfaceContainerHighest: c.raised,
   );
   const r2 = BorderRadius.all(Radius.circular(2));
-  const r4 = BorderRadius.all(Radius.circular(4));
   final hair = BorderSide(color: c.line, width: 1);
   final strong = BorderSide(color: c.lineStrong, width: 1);
-  // Until the notch border arrives, floating surfaces are a 4px-radius box with a hairline.
-  final floating = RoundedRectangleBorder(borderRadius: r4, side: hair);
+  final floating = PixelNotchBorder(notch: 4, side: hair);
   OutlineInputBorder field(BorderSide side) =>
       OutlineInputBorder(borderRadius: r2, borderSide: side);
   return ThemeData(
@@ -222,66 +221,6 @@ ThemeData buildTheme(Brightness b) {
       titleTextStyle: t.title,
     ),
     dividerTheme: DividerThemeData(color: c.line, thickness: 1, space: 1),
-    navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: c.surface,
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      indicatorColor: c.accentSoft,
-      labelTextStyle: WidgetStatePropertyAll(t.caption.copyWith(color: c.ink)),
-    ),
-    floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: c.accent,
-      foregroundColor: c.onAccent,
-      elevation: 0,
-      highlightElevation: 0,
-      shape: const RoundedRectangleBorder(borderRadius: r4),
-    ),
-    filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        minimumSize: const Size(64, 48),
-        elevation: 0,
-        shape: const RoundedRectangleBorder(borderRadius: r2),
-        textStyle: t.button,
-      ),
-    ),
-    outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(64, 48),
-        elevation: 0,
-        side: strong,
-        shape: const RoundedRectangleBorder(borderRadius: r2),
-        textStyle: t.button,
-      ),
-    ),
-    textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(
-        minimumSize: const Size(48, 48),
-        elevation: 0,
-        shape: const RoundedRectangleBorder(borderRadius: r2),
-        textStyle: t.button,
-      ),
-    ),
-    segmentedButtonTheme: SegmentedButtonThemeData(
-      style: SegmentedButton.styleFrom(
-        side: strong,
-        elevation: 0,
-        selectedBackgroundColor: c.accentSoft,
-        selectedForegroundColor: c.ink,
-        textStyle: t.button,
-        shape: const RoundedRectangleBorder(borderRadius: r2),
-      ),
-    ),
-    chipTheme: ChipThemeData(
-      side: strong,
-      elevation: 0,
-      pressElevation: 0,
-      shape: const RoundedRectangleBorder(borderRadius: r2),
-      backgroundColor: c.bg,
-      selectedColor: c.accentSoft,
-      labelStyle: t.button,
-      showCheckmark: false,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: c.surface,

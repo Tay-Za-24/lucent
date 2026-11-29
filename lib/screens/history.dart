@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 import '../data/store.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/controls.dart';
+import '../widgets/pixel.dart';
 import 'transactions.dart';
 
 /// Past months (most recent first) with In, Out and Net.
@@ -49,7 +51,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(DateFormat('MMMM yyyy').format(m.month), style: t.body),
+                        Text(DateFormat('MMMM yyyy').format(m.month), style: t.item),
                         const SizedBox(height: 4),
                         Wrap(
                           spacing: 16,
@@ -63,7 +65,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   ),
                   const SizedBox(width: 8),
                   MoneyText(m.net, style: t.bodyAmount, plus: m.net > 0),
-                  const Icon(Icons.chevron_right),
+                  const PixelIcon(PixelIcons.chevronRight, size: 24),
                 ],
               ),
             ),
@@ -127,7 +129,15 @@ class _MonthDetailScreenState extends State<MonthDetailScreen> {
         ? const <BudgetLine>[]
         : d.budgetLines(s.categories).where((l) => l.limit != null || l.spent > 0).toList();
     return Scaffold(
-      appBar: AppBar(title: Text(DateFormat('MMMM yyyy').format(widget.month))),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: IconKeycap(
+          PixelIcons.chevronLeft,
+          tooltip: 'Back',
+          onPressed: () => Navigator.maybePop(context),
+        ),
+        title: Text(DateFormat('MMMM yyyy').format(widget.month)),
+      ),
       body: d == null
           ? const SizedBox.shrink()
           : MaxWidth(
@@ -136,7 +146,7 @@ class _MonthDetailScreenState extends State<MonthDetailScreen> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                    child: Text('Net', style: t.caption),
+                    child: Text('NET', style: t.label),
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -202,7 +212,7 @@ class _Figure extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label, style: context.text.caption),
+      Text(label.toUpperCase(), style: context.text.label),
       const SizedBox(height: 4),
       FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: child),
     ],

@@ -4,6 +4,8 @@ import '../data/models.dart';
 import '../money.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/controls.dart';
+import '../widgets/pixel.dart';
 import 'settings.dart';
 
 /// First run: welcome -> currency & decimals -> create categories.
@@ -38,10 +40,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           children: [
             Align(
               alignment: Alignment.centerLeft,
-              child: Image.asset('assets/brand/logo-256.png', width: 64, height: 64),
+              child: PixelCrystal(cell: 6),
             ),
             const SizedBox(height: 24),
-            Text('Lucent', style: t.displayAmount),
+            Text('LUCENT', style: t.pixelDisplay),
             const SizedBox(height: 16),
             Text('A calm, simple way to track what comes in and what goes out each month.',
                 style: t.body.copyWith(color: c.ink2)),
@@ -50,8 +52,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 style: t.body.copyWith(color: c.ink2)),
           ],
         );
-        button = FilledButton(
-            onPressed: () => setState(() => _step = 1), child: const Text('Get started'));
+        button = LucentButton(
+          'Get started',
+          kind: KeycapKind.primary,
+          expand: true,
+          onPressed: () => setState(() => _step = 1),
+        );
       case 1:
         body = ListView(
           padding: const EdgeInsets.fromLTRB(16, 48, 16, 16),
@@ -60,22 +66,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             const SizedBox(height: 8),
             Text('Type the symbol you want to see next to amounts.', style: t.caption),
             const SizedBox(height: 24),
-            TextField(
+            LucentField(
+              label: 'Currency symbol',
               controller: _currency,
-              maxLength: 5,
-              decoration: const InputDecoration(labelText: 'Currency symbol', hintText: 'e.g. K, \$'),
+              hint: 'e.g. K, \$',
               onChanged: (v) => s.setCurrency(v),
             ),
             const SizedBox(height: 24),
             Text('Decimal places', style: t.item),
             const SizedBox(height: 8),
-            SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(value: 0, label: Text('0  (1,000)')),
-                ButtonSegment(value: 2, label: Text('2  (1,000.00)')),
+            ChoiceSegments<int>(
+              options: const [
+                ChoiceOption(0, label: '0  (1,000)'),
+                ChoiceOption(2, label: '2  (1,000.00)'),
               ],
-              selected: {s.decimals},
-              onSelectionChanged: (v) => s.setDecimals(v.first, convert: false),
+              value: s.decimals,
+              onChanged: (v) => s.setDecimals(v, convert: false),
             ),
             const SizedBox(height: 32),
             Text('Preview', style: t.caption),
@@ -84,8 +90,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 style: t.headlineAmount),
           ],
         );
-        button = FilledButton(
-            onPressed: () => setState(() => _step = 2), child: const Text('Continue'));
+        button = LucentButton(
+          'Continue',
+          kind: KeycapKind.primary,
+          expand: true,
+          onPressed: () => setState(() => _step = 2),
+        );
       default:
         final hasExpense = s.categories.any((x) => x.kind == Kind.expense);
         final hasIncome = s.categories.any((x) => x.kind == Kind.income);
@@ -106,19 +116,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             const CategoryList(shrinkWrap: true),
           ],
         );
-        button = FilledButton(
-          onPressed: hasExpense && hasIncome ? s.finishOnboarding : null,
-          child: Text(hasExpense && hasIncome
+        button = LucentButton(
+          hasExpense && hasIncome
               ? 'Start using Lucent'
-              : 'Add ${!hasExpense ? 'an expense' : 'an income'} category'),
+              : 'Add ${!hasExpense ? 'an expense' : 'an income'} category',
+          kind: KeycapKind.primary,
+          expand: true,
+          haptic: Haptic.medium,
+          onPressed: hasExpense && hasIncome ? s.finishOnboarding : null,
         );
     }
     return Scaffold(
       appBar: _step > 0
           ? AppBar(
-              leading: IconButton(
+              automaticallyImplyLeading: false,
+              leading: IconKeycap(
+                PixelIcons.chevronLeft,
                 tooltip: 'Back',
-                icon: const Icon(Icons.arrow_back),
                 onPressed: () => setState(() => _step--),
               ),
             )
