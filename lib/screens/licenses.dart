@@ -186,7 +186,7 @@ class _LicensesScreenState extends State<LicensesScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Text(
                     'Every licence in full, as supplied by each package.',
-                    style: t.caption.copyWith(color: c.textTertiary),
+                    style: t.caption.copyWith(color: c.ink3),
                   ),
                 ),
               ],
@@ -235,7 +235,7 @@ class _Line extends StatelessWidget {
                 Icon(
                   Icons.chevron_right,
                   size: 20,
-                  color: context.colors.textTertiary,
+                  color: context.colors.ink3,
                 ),
           ],
         ),
@@ -267,7 +267,7 @@ class _ExpandableLineState extends State<_ExpandableLine> {
           trailing: Icon(
             _open ? Icons.expand_less : Icons.expand_more,
             size: 20,
-            color: c.textTertiary,
+            color: c.ink3,
           ),
         ),
         if (_open)
@@ -275,7 +275,7 @@ class _ExpandableLineState extends State<_ExpandableLine> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: SelectableText(
               g.texts.join('\n\n\u2014\n\n'),
-              style: context.text.caption.copyWith(color: c.textSecondary),
+              style: context.text.caption.copyWith(color: c.ink2),
             ),
           ),
       ],

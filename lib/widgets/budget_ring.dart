@@ -39,7 +39,7 @@ class BudgetRing extends StatelessWidget {
             child: SizedBox.square(
               dimension: 220,
               child: CustomPaint(
-                painter: _RingPainter(segments, c.track),
+                painter: _RingPainter(segments, c.line),
                 child: Padding(
                   padding: const EdgeInsets.all(40),
                   child: ExcludeSemantics(

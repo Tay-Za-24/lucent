@@ -1,25 +1,30 @@
 import 'package:flutter/material.dart';
 
-/// Color tokens from docs/SPEC.md §5.4.
+/// Fluorite colour tokens from docs/design-system/tokens.json.
 @immutable
 class LucentColors extends ThemeExtension<LucentColors> {
   const LucentColors({
-    required this.background,
+    required this.bg,
     required this.surface,
-    required this.textPrimary,
-    required this.textSecondary,
-    required this.textTertiary,
-    required this.hairline,
-    required this.track,
+    required this.raised,
+    required this.line,
+    required this.lineStrong,
+    required this.keycap,
+    required this.ink,
+    required this.ink2,
+    required this.ink3,
     required this.accent,
+    required this.accentKeycap,
     required this.onAccent,
+    required this.accentSoft,
     required this.caution,
     required this.over,
     required this.categories,
   });
 
-  final Color background, surface, textPrimary, textSecondary, textTertiary;
-  final Color hairline, track, accent, onAccent, caution, over;
+  final Color bg, surface, raised, line, lineStrong, keycap;
+  final Color ink, ink2, ink3;
+  final Color accent, accentKeycap, onAccent, accentSoft, caution, over;
 
   /// Muted category swatches (slate, teal, olive, ochre, clay, rose, violet, graphite).
   final List<Color> categories;
@@ -27,17 +32,21 @@ class LucentColors extends ThemeExtension<LucentColors> {
   Color category(int i) => categories[i % categories.length];
 
   static const light = LucentColors(
-    background: Color(0xFFFAFAF9),
+    bg: Color(0xFFF2F3F5),
     surface: Color(0xFFFFFFFF),
-    textPrimary: Color(0xFF16161A),
-    textSecondary: Color(0xFF5E5E66),
-    textTertiary: Color(0xFF8A8A93),
-    hairline: Color(0xFFE7E7E4),
-    track: Color(0xFFEDEDEA),
-    accent: Color(0xFF2F5BD3),
+    raised: Color(0xFFFFFFFF),
+    line: Color(0xFFDADDE3),
+    lineStrong: Color(0xFF808692),
+    keycap: Color(0xFFC3C8D2),
+    ink: Color(0xFF16181E),
+    ink2: Color(0xFF525866),
+    ink3: Color(0xFF7D838F),
+    accent: Color(0xFF0F7260),
+    accentKeycap: Color(0xFF0A4A3E),
     onAccent: Color(0xFFFFFFFF),
-    caution: Color(0xFF9A6200),
-    over: Color(0xFFA8472C),
+    accentSoft: Color(0xFFDCF0EB),
+    caution: Color(0xFF8A5A00),
+    over: Color(0xFFB0412A),
     categories: [
       Color(0xFF4F72A8), Color(0xFF2F7F79), Color(0xFF6C7A2E), Color(0xFF95701F),
       Color(0xFFA65A3F), Color(0xFFA34F6D), Color(0xFF6E58A6), Color(0xFF62666D),
@@ -45,17 +54,21 @@ class LucentColors extends ThemeExtension<LucentColors> {
   );
 
   static const dark = LucentColors(
-    background: Color(0xFF0F0F10),
-    surface: Color(0xFF18181A),
-    textPrimary: Color(0xFFF3F3F1),
-    textSecondary: Color(0xFFA3A3AB),
-    textTertiary: Color(0xFF76767F),
-    hairline: Color(0xFF2A2A2E),
-    track: Color(0xFF252528),
-    accent: Color(0xFF8EA8FF),
-    onAccent: Color(0xFF0F0F10),
-    caution: Color(0xFFD8A64A),
-    over: Color(0xFFE58E73),
+    bg: Color(0xFF0D0E12),
+    surface: Color(0xFF15171D),
+    raised: Color(0xFF1C1F27),
+    line: Color(0xFF2A2E39),
+    lineStrong: Color(0xFF6A7080),
+    keycap: Color(0xFF050608),
+    ink: Color(0xFFECEAE4),
+    ink2: Color(0xFFA2A6B2),
+    ink3: Color(0xFF737885),
+    accent: Color(0xFF7DDBC4),
+    accentKeycap: Color(0xFF2F8F7A),
+    onAccent: Color(0xFF0D0E12),
+    accentSoft: Color(0xFF173A33),
+    caution: Color(0xFFE7B85C),
+    over: Color(0xFFF08A74),
     categories: [
       Color(0xFF8FA9D6), Color(0xFF6FB8B1), Color(0xFFA9B866), Color(0xFFD2AE5E),
       Color(0xFFDE9679), Color(0xFFD98FA9), Color(0xFFAC9BDB), Color(0xFFA2A6AD),
@@ -70,45 +83,67 @@ class LucentColors extends ThemeExtension<LucentColors> {
       (other is LucentColors && t > 0.5) ? other : this;
 }
 
-/// Type scale from docs/SPEC.md §5.3. Amount styles always use tabular figures.
+/// 4pt-based spacing scale from tokens.json.
+class Space {
+  Space._();
+  static const double s1 = 4, s2 = 8, s3 = 12, s4 = 16, s5 = 24, s6 = 32, s7 = 48;
+}
+
+/// Type roles from docs/design-system/tokens.json. Amount styles use tabular figures.
 @immutable
 class LucentText extends ThemeExtension<LucentText> {
   const LucentText({
     required this.displayAmount,
     required this.headlineAmount,
-    required this.title,
-    required this.body,
     required this.bodyAmount,
-    required this.label,
+    required this.title,
+    required this.item,
+    required this.button,
+    required this.body,
     required this.caption,
+    required this.label,
+    required this.pixelDisplay,
   });
 
-  final TextStyle displayAmount, headlineAmount, title, body, bodyAmount, label, caption;
+  final TextStyle displayAmount, headlineAmount, bodyAmount;
+  final TextStyle title, item, button, body, caption, label, pixelDisplay;
 
   static const _tnum = [FontFeature.tabularFigures()];
+  static const _mono = 'Geist Mono';
+  static const _sans = 'Geist';
+  static const _pixel = 'Departure Mono';
 
   factory LucentText.of(LucentColors c) => LucentText(
         displayAmount: TextStyle(
-            fontFamily: 'InterDisplay', fontWeight: FontWeight.w600, fontSize: 40,
-            height: 48 / 40, letterSpacing: -0.8, color: c.textPrimary, fontFeatures: _tnum),
+            fontFamily: _mono, fontWeight: FontWeight.w600, fontSize: 40,
+            height: 44 / 40, letterSpacing: -1, color: c.ink, fontFeatures: _tnum),
         headlineAmount: TextStyle(
-            fontFamily: 'InterDisplay', fontWeight: FontWeight.w500, fontSize: 28,
-            height: 36 / 28, letterSpacing: -0.4, color: c.textPrimary, fontFeatures: _tnum),
-        title: TextStyle(
-            fontFamily: 'Inter', fontWeight: FontWeight.w600, fontSize: 20,
-            height: 28 / 20, letterSpacing: -0.2, color: c.textPrimary),
-        body: TextStyle(
-            fontFamily: 'Inter', fontWeight: FontWeight.w400, fontSize: 16,
-            height: 24 / 16, color: c.textPrimary),
+            fontFamily: _mono, fontWeight: FontWeight.w600, fontSize: 28,
+            height: 32 / 28, letterSpacing: -0.5, color: c.ink, fontFeatures: _tnum),
         bodyAmount: TextStyle(
-            fontFamily: 'Inter', fontWeight: FontWeight.w500, fontSize: 16,
-            height: 24 / 16, color: c.textPrimary, fontFeatures: _tnum),
-        label: TextStyle(
-            fontFamily: 'Inter', fontWeight: FontWeight.w500, fontSize: 14,
-            height: 20 / 14, letterSpacing: 0.1, color: c.textPrimary, fontFeatures: _tnum),
+            fontFamily: _mono, fontWeight: FontWeight.w500, fontSize: 15,
+            height: 20 / 15, color: c.ink, fontFeatures: _tnum),
+        title: TextStyle(
+            fontFamily: _mono, fontWeight: FontWeight.w600, fontSize: 18,
+            height: 24 / 18, letterSpacing: -0.2, color: c.ink),
+        item: TextStyle(
+            fontFamily: _mono, fontWeight: FontWeight.w500, fontSize: 15,
+            height: 20 / 15, color: c.ink),
+        button: TextStyle(
+            fontFamily: _mono, fontWeight: FontWeight.w600, fontSize: 14,
+            height: 20 / 14, letterSpacing: 0.2, color: c.ink),
+        body: TextStyle(
+            fontFamily: _sans, fontWeight: FontWeight.w400, fontSize: 15,
+            height: 22 / 15, color: c.ink),
         caption: TextStyle(
-            fontFamily: 'Inter', fontWeight: FontWeight.w400, fontSize: 13,
-            height: 18 / 13, letterSpacing: 0.1, color: c.textSecondary, fontFeatures: _tnum),
+            fontFamily: _sans, fontWeight: FontWeight.w400, fontSize: 13,
+            height: 18 / 13, color: c.ink2),
+        label: TextStyle(
+            fontFamily: _pixel, fontWeight: FontWeight.w400, fontSize: 11,
+            height: 16 / 11, letterSpacing: 0.6, color: c.ink2),
+        pixelDisplay: TextStyle(
+            fontFamily: _pixel, fontWeight: FontWeight.w400, fontSize: 22,
+            height: 24 / 22, letterSpacing: 0.5, color: c.ink),
       );
 
   @override
@@ -135,145 +170,165 @@ ThemeData buildTheme(Brightness b) {
     onSecondary: c.onAccent,
     error: c.over,
     onError: c.onAccent,
-    surface: c.background,
-    onSurface: c.textPrimary,
-    onSurfaceVariant: c.textSecondary,
-    outline: c.hairline,
-    outlineVariant: c.hairline,
+    surface: c.bg,
+    onSurface: c.ink,
+    onSurfaceVariant: c.ink2,
+    outline: c.lineStrong,
+    outlineVariant: c.line,
     surfaceTint: Colors.transparent,
     surfaceContainerLowest: c.surface,
     surfaceContainerLow: c.surface,
     surfaceContainer: c.surface,
     surfaceContainerHigh: c.surface,
-    surfaceContainerHighest: c.track,
+    surfaceContainerHighest: c.raised,
   );
-  const r8 = BorderRadius.all(Radius.circular(8));
-  const r12 = BorderRadius.all(Radius.circular(12));
-  final hair = BorderSide(color: c.hairline, width: 1);
+  const r2 = BorderRadius.all(Radius.circular(2));
+  const r4 = BorderRadius.all(Radius.circular(4));
+  final hair = BorderSide(color: c.line, width: 1);
+  final strong = BorderSide(color: c.lineStrong, width: 1);
+  // Until the notch border arrives, floating surfaces are a 4px-radius box with a hairline.
+  final floating = RoundedRectangleBorder(borderRadius: r4, side: hair);
+  OutlineInputBorder field(BorderSide side) =>
+      OutlineInputBorder(borderRadius: r2, borderSide: side);
   return ThemeData(
     useMaterial3: true,
     brightness: b,
     colorScheme: scheme,
-    fontFamily: 'Inter',
-    scaffoldBackgroundColor: c.background,
+    fontFamily: 'Geist',
+    scaffoldBackgroundColor: c.bg,
     extensions: [c, t],
-    splashFactory: InkRipple.splashFactory,
+    splashFactory: NoSplash.splashFactory,
     textTheme: TextTheme(
       titleLarge: t.title,
-      titleMedium: t.body.copyWith(fontWeight: FontWeight.w500),
+      titleMedium: t.item,
       bodyLarge: t.body,
-      bodyMedium: t.label.copyWith(fontWeight: FontWeight.w400),
+      bodyMedium: t.body,
       bodySmall: t.caption,
-      labelLarge: t.label,
+      labelLarge: t.button,
+      labelSmall: t.label,
+    ),
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: c.accent,
+      selectionColor: c.accent.withValues(alpha: 0.3),
+      selectionHandleColor: c.accent,
     ),
     appBarTheme: AppBarTheme(
-      backgroundColor: c.background,
-      foregroundColor: c.textPrimary,
+      backgroundColor: c.bg,
+      foregroundColor: c.ink,
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
       centerTitle: false,
       titleTextStyle: t.title,
     ),
-    dividerTheme: DividerThemeData(color: c.hairline, thickness: 0, space: 0),
+    dividerTheme: DividerThemeData(color: c.line, thickness: 1, space: 1),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: c.background,
+      backgroundColor: c.surface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      indicatorColor: c.accent.withValues(alpha: 0.14),
-      labelTextStyle: WidgetStatePropertyAll(t.caption.copyWith(color: c.textPrimary)),
+      indicatorColor: c.accentSoft,
+      labelTextStyle: WidgetStatePropertyAll(t.caption.copyWith(color: c.ink)),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: c.accent,
       foregroundColor: c.onAccent,
-      elevation: b == Brightness.light ? 2 : 0,
-      highlightElevation: b == Brightness.light ? 2 : 0,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
+      elevation: 0,
+      highlightElevation: 0,
+      shape: const RoundedRectangleBorder(borderRadius: r4),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(64, 48),
-        shape: const RoundedRectangleBorder(borderRadius: r8),
-        textStyle: t.label,
+        elevation: 0,
+        shape: const RoundedRectangleBorder(borderRadius: r2),
+        textStyle: t.button,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(64, 48),
-        side: hair,
-        shape: const RoundedRectangleBorder(borderRadius: r8),
-        textStyle: t.label,
+        elevation: 0,
+        side: strong,
+        shape: const RoundedRectangleBorder(borderRadius: r2),
+        textStyle: t.button,
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         minimumSize: const Size(48, 48),
-        shape: const RoundedRectangleBorder(borderRadius: r8),
-        textStyle: t.label,
+        elevation: 0,
+        shape: const RoundedRectangleBorder(borderRadius: r2),
+        textStyle: t.button,
       ),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
-        side: hair,
-        selectedBackgroundColor: c.accent.withValues(alpha: 0.14),
-        selectedForegroundColor: c.textPrimary,
-        textStyle: t.label,
-        shape: const RoundedRectangleBorder(borderRadius: r8),
+        side: strong,
+        elevation: 0,
+        selectedBackgroundColor: c.accentSoft,
+        selectedForegroundColor: c.ink,
+        textStyle: t.button,
+        shape: const RoundedRectangleBorder(borderRadius: r2),
       ),
     ),
     chipTheme: ChipThemeData(
-      side: hair,
-      shape: const RoundedRectangleBorder(borderRadius: r8),
-      backgroundColor: c.background,
-      selectedColor: c.accent.withValues(alpha: 0.14),
-      labelStyle: t.label,
+      side: strong,
+      elevation: 0,
+      pressElevation: 0,
+      shape: const RoundedRectangleBorder(borderRadius: r2),
+      backgroundColor: c.bg,
+      selectedColor: c.accentSoft,
+      labelStyle: t.button,
       showCheckmark: false,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: c.surface,
-      labelStyle: t.label.copyWith(color: c.textSecondary),
-      hintStyle: t.body.copyWith(color: c.textTertiary),
-      border: OutlineInputBorder(borderRadius: r8, borderSide: hair),
-      enabledBorder: OutlineInputBorder(borderRadius: r8, borderSide: hair),
-      focusedBorder: OutlineInputBorder(
-          borderRadius: r8, borderSide: BorderSide(color: c.accent, width: 2)),
+      labelStyle: t.caption,
+      hintStyle: t.body.copyWith(color: c.ink3),
+      border: field(strong),
+      enabledBorder: field(strong),
+      focusedBorder: field(BorderSide(color: c.accent, width: 2)),
+      errorBorder: field(BorderSide(color: c.over, width: 2)),
+      focusedErrorBorder: field(BorderSide(color: c.over, width: 2)),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: c.surface,
       surfaceTintColor: Colors.transparent,
-      elevation: b == Brightness.light ? 2 : 0,
-      shape: const RoundedRectangleBorder(borderRadius: r12),
+      elevation: 0,
+      shape: floating,
       titleTextStyle: t.title,
       contentTextStyle: t.body,
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: c.surface,
       surfaceTintColor: Colors.transparent,
-      elevation: b == Brightness.light ? 2 : 0,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
+      elevation: 0,
+      modalElevation: 0,
+      shape: floating,
     ),
     datePickerTheme: DatePickerThemeData(
       backgroundColor: c.surface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      shape: const RoundedRectangleBorder(borderRadius: r12),
+      shape: floating,
     ),
     listTileTheme: ListTileThemeData(
       minVerticalPadding: 8,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-      titleTextStyle: t.body,
+      titleTextStyle: t.item,
       subtitleTextStyle: t.caption,
-      iconColor: c.textSecondary,
+      iconColor: c.ink2,
     ),
-    iconTheme: IconThemeData(color: c.textSecondary, size: 24),
+    iconTheme: IconThemeData(color: c.ink2, size: 24),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       elevation: 0,
-      shape: const RoundedRectangleBorder(borderRadius: r8),
+      backgroundColor: c.surface,
+      contentTextStyle: t.body,
+      shape: floating,
     ),
   );
 }

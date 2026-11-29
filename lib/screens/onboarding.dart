@@ -44,10 +44,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             Text('Lucent', style: t.displayAmount),
             const SizedBox(height: 16),
             Text('A calm, simple way to track what comes in and what goes out each month.',
-                style: t.body.copyWith(color: c.textSecondary)),
+                style: t.body.copyWith(color: c.ink2)),
             const SizedBox(height: 16),
             Text('Everything stays on this phone. No account, no internet.',
-                style: t.body.copyWith(color: c.textSecondary)),
+                style: t.body.copyWith(color: c.ink2)),
           ],
         );
         button = FilledButton(
@@ -67,7 +67,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               onChanged: (v) => s.setCurrency(v),
             ),
             const SizedBox(height: 24),
-            Text('Decimal places', style: t.label),
+            Text('Decimal places', style: t.item),
             const SizedBox(height: 8),
             SegmentedButton<int>(
               segments: const [

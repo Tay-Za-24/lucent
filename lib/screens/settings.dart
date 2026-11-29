@@ -74,7 +74,7 @@ class SettingsScreen extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: Text('Budget display', style: t.label),
+          child: Text('Budget display', style: t.item),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -187,7 +187,7 @@ class CategoryList extends StatelessWidget {
             leading: CategoryDot(c, size: 12),
             minLeadingWidth: 16,
             title: Text(c.name,
-                style: c.archived ? t.body.copyWith(color: context.colors.textSecondary) : null),
+                style: c.archived ? t.body.copyWith(color: context.colors.ink2) : null),
             subtitle: c.archived
                 ? const Text('Archived')
                 : s.bases[c.id] == null

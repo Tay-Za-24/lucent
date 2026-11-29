@@ -181,7 +181,7 @@ Future<void> showAmountEditor(
                   ),
                   if (total != null) ...[
                     const SizedBox(height: 8),
-                    Text('Split', style: ctx.text.label),
+                    Text('Split', style: ctx.text.item),
                     for (var i = 0; i < rows.length; i++)
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,

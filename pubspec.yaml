@@ -23,20 +23,27 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/fonts/LICENSE.txt
+    - assets/fonts/geist/LICENSE.txt
+    - assets/fonts/departure-mono/LICENSE.txt
     - assets/brand/logo-256.png
   fonts:
-    - family: Inter
+    - family: Geist
       fonts:
-        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/geist/Geist-Regular.ttf
           weight: 400
-        - asset: assets/fonts/Inter-Medium.ttf
+        - asset: assets/fonts/geist/Geist-Medium.ttf
           weight: 500
-        - asset: assets/fonts/Inter-SemiBold.ttf
+        - asset: assets/fonts/geist/Geist-SemiBold.ttf
           weight: 600
-    - family: InterDisplay
+    - family: Geist Mono
       fonts:
-        - asset: assets/fonts/InterDisplay-Medium.ttf
+        - asset: assets/fonts/geist/GeistMono-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/geist/GeistMono-Medium.ttf
           weight: 500
-        - asset: assets/fonts/InterDisplay-SemiBold.ttf
+        - asset: assets/fonts/geist/GeistMono-SemiBold.ttf
           weight: 600
+    - family: Departure Mono
+      fonts:
+        - asset: assets/fonts/departure-mono/DepartureMono-Regular.otf
+          weight: 400

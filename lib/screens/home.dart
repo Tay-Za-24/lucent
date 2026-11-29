@@ -76,7 +76,7 @@ class HomeScreen extends StatelessWidget {
           GoalRow(progress: p, onTap: () => showGoalEditor(context))
         else
           ListTile(
-            title: Text('No savings goal yet', style: t.body.copyWith(color: c.textSecondary)),
+            title: Text('No savings goal yet', style: t.body.copyWith(color: c.ink2)),
             subtitle: const Text('A fixed amount or a share of income each month.'),
             trailing: TextButton(onPressed: () => showGoalEditor(context), child: const Text('Set goal')),
           ),
@@ -87,7 +87,7 @@ class HomeScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Text('No budgets set for this month. Add limits in the Budgets tab.',
-                style: t.body.copyWith(color: c.textSecondary)),
+                style: t.body.copyWith(color: c.ink2)),
           )
         else
           for (var i = 0; i < lines.length; i++) ...[

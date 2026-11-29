@@ -150,7 +150,7 @@ Future<void> showCategoryEditor(BuildContext context,
                               color: c.category(i),
                               shape: BoxShape.circle,
                               border: color == i
-                                  ? Border.all(color: c.textPrimary, width: 2)
+                                  ? Border.all(color: c.ink, width: 2)
                                   : null,
                             ),
                           ),

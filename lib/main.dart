@@ -8,13 +8,20 @@ import 'screens/onboarding.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
 
+/// The Geist (SIL OFL) and Departure Mono (SIL OFL) licences must travel with the fonts.
+void registerFontLicences() {
+  LicenseRegistry.addLicense(() async* {
+    final geist = await rootBundle.loadString('assets/fonts/geist/LICENSE.txt');
+    yield LicenseEntryWithLineBreaks(['Geist font'], geist);
+    final departure =
+        await rootBundle.loadString('assets/fonts/departure-mono/LICENSE.txt');
+    yield LicenseEntryWithLineBreaks(['Departure Mono font'], departure);
+  });
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // The Inter font licence (SIL OFL) must travel with the font.
-  LicenseRegistry.addLicense(() async* {
-    final text = await rootBundle.loadString('assets/fonts/LICENSE.txt');
-    yield LicenseEntryWithLineBreaks(['Inter font'], text);
-  });
+  registerFontLicences();
   final store = await AppStore.open();
   runApp(LucentApp(store: store));
 }

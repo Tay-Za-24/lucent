@@ -213,13 +213,13 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
               keyboardType: TextInputType.numberWithOptions(decimal: s.decimals > 0),
               inputFormatters: [AmountInputFormatter(s.decimals)],
               style: t.displayAmount.copyWith(
-                color: _kind == Kind.income ? c.accent : c.textPrimary,
+                color: _kind == Kind.income ? c.accent : c.ink,
               ),
               decoration: InputDecoration(
                 hintText: s.decimals > 0 ? '0.00' : '0',
-                hintStyle: t.displayAmount.copyWith(color: c.textTertiary),
+                hintStyle: t.displayAmount.copyWith(color: c.ink3),
                 prefixText: s.currency.isEmpty ? null : '${s.currency} ',
-                prefixStyle: t.headlineAmount.copyWith(color: c.textSecondary),
+                prefixStyle: t.headlineAmount.copyWith(color: c.ink2),
                 errorText: _amountError,
               ),
               onChanged: (_) {

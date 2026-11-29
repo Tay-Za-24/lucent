@@ -70,7 +70,7 @@ class MoneyText extends StatelessWidget {
               style: big
                   ? base.copyWith(
                       fontSize: (style.fontSize ?? 16) * 0.6,
-                      color: color ?? c.textSecondary,
+                      color: color ?? c.ink2,
                       letterSpacing: 0,
                     )
                   : null,
@@ -99,7 +99,7 @@ class MonthTitle extends StatelessWidget {
     final m = month ?? StoreScope.of(context).month;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
-      child: Text(DateFormat('MMMM yyyy').format(m), style: context.text.label),
+      child: Text(DateFormat('MMMM yyyy').format(m), style: context.text.item),
     );
   }
 }
@@ -121,7 +121,7 @@ class BudgetBar extends StatelessWidget {
       child: SizedBox(
         height: 4,
         child: ColoredBox(
-          color: c.track,
+          color: c.line,
           child: TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: ratio.clamp(0.0, 1.0)),
             duration: reduce ? Duration.zero : const Duration(milliseconds: 200),
@@ -225,7 +225,7 @@ class CategoryDot extends StatelessWidget {
     height: size,
     decoration: BoxDecoration(
       color: category == null
-          ? context.colors.textTertiary
+          ? context.colors.ink3
           : context.colors.category(category!.color),
       shape: BoxShape.circle,
     ),
@@ -265,7 +265,7 @@ class EmptyState extends StatelessWidget {
     child: Text(
       message,
       textAlign: TextAlign.center,
-      style: context.text.body.copyWith(color: context.colors.textSecondary),
+      style: context.text.body.copyWith(color: context.colors.ink2),
     ),
   );
 }
@@ -346,7 +346,7 @@ class GoalRow extends StatelessWidget {
               child: SizedBox(
                 height: 4,
                 child: ColoredBox(
-                  color: c.track,
+                  color: c.line,
                   child: FractionallySizedBox(
                     alignment: Alignment.centerLeft,
                     widthFactor: p.fraction,
