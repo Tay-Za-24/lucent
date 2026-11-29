@@ -9,6 +9,8 @@ import '../data/store.dart';
 import '../money.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/controls.dart';
+import '../widgets/pixel.dart';
 
 /// Caption for when saving a usual amount would overwrite a later change.
 Future<String?> laterChangeNote(
@@ -74,8 +76,8 @@ Future<void> showAmountEditor(
   ];
   var usual = defaultUsual;
   String? error;
-  await showDialog<void>(
-    context: context,
+  await showLucentDialog<void>(
+    context,
     builder: (ctx) => _DisposeWith(
       onDispose: () {
         for (final r in rows) {
@@ -89,6 +91,7 @@ Future<void> showAmountEditor(
             if (ctl.text.trim().isNotEmpty) {
               v = parseAmount(ctl.text, s.decimals);
               if (v == null) {
+                fireHaptic(Haptic.heavy);
                 setState(
                   () => error =
                       'Enter an amount greater than zero, or leave it empty',
@@ -112,6 +115,7 @@ Future<void> showAmountEditor(
                 }
               }
               if (bad) {
+                fireHaptic(Haptic.heavy);
                 setState(() {});
                 return;
               }
@@ -124,6 +128,7 @@ Future<void> showAmountEditor(
               if (ctx.mounted) Navigator.pop(ctx);
               return;
             }
+            fireHaptic(Haptic.medium);
             if (usual) {
               await s.setBase(category.id, v, from: month, parts: parts);
             } else {
@@ -133,157 +138,190 @@ Future<void> showAmountEditor(
           }
 
           final total = parseAmount(ctl.text, s.decimals);
+          final c = ctx.colors;
+          final t = ctx.text;
+          // Label (one line, scaled) plus the 8px gap above the box.
+          final labelBlock =
+              MediaQuery.textScalerOf(
+                ctx,
+              ).scale(t.label.fontSize! * (t.label.height ?? 1)) +
+              Space.s2;
 
-          Widget remainderText(BuildContext ctx) {
+          Widget remainder() {
             final used = rows.fold<int>(
               0,
               (sum, r) => sum + (parseAmount(r.amount.text, s.decimals) ?? 0),
             );
             final rest = total! - used;
-            final text = rest > 0
-                ? 'Not split yet ${shownMoney(s, rest)}'
-                : rest == 0
-                ? 'Fully split'
-                : 'Over by ${shownMoney(s, -rest)}';
-            return Text(
+            final String text;
+            final Color color;
+            if (rest > 0) {
+              text = 'Not split yet ${shownMoney(s, rest)}';
+              color = c.ink2;
+            } else if (rest == 0) {
+              text = 'Fully split';
+              color = c.accent;
+            } else {
+              text = 'Over by ${shownMoney(s, -rest)}';
+              color = c.over;
+            }
+            return MaskedText(
               text,
               key: const Key('split-remainder'),
-              style: rest < 0
-                  ? ctx.text.caption.copyWith(color: ctx.colors.caution)
-                  : ctx.text.caption,
+              style: t.caption.copyWith(color: color),
+              textAlign: TextAlign.end,
             );
           }
 
-          return AlertDialog(
-            title: Text('${category.name} · $label'),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TextField(
-                    key: const Key('amount-field'),
-                    controller: ctl,
-                    autofocus: true,
-                    keyboardType: TextInputType.numberWithOptions(
-                      decimal: s.decimals > 0,
-                    ),
-                    inputFormatters: [AmountInputFormatter(s.decimals)],
-                    style: ctx.text.bodyAmount,
-                    decoration: InputDecoration(
-                      labelText: income ? 'Expected income' : 'Limit',
-                      prefixText: s.currency.isEmpty ? null : '${s.currency} ',
-                      helperText: 'Leave empty for none.',
-                      errorText: error,
-                    ),
-                    onChanged: (_) => setState(() => error = null),
-                    onSubmitted: (_) => save(),
+          Widget partRow(int i) => Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: LucentField(
+                  fieldKey: Key('part-name-$i'),
+                  label: 'Name',
+                  controller: rows[i].name,
+                  error: rows[i].nameError,
+                  inputFormatters: [
+                    LengthLimitingTextInputFormatter(maxPartName),
+                  ],
+                  onChanged: (_) => setState(() => rows[i].nameError = null),
+                ),
+              ),
+              const SizedBox(width: Space.s2),
+              SizedBox(
+                width: 128,
+                child: LucentField(
+                  fieldKey: Key('part-amount-$i'),
+                  label: 'Amount',
+                  controller: rows[i].amount,
+                  error: rows[i].amountError,
+                  money: true,
+                  keyboardType: TextInputType.numberWithOptions(
+                    decimal: s.decimals > 0,
                   ),
-                  if (total != null) ...[
-                    const SizedBox(height: 8),
-                    Text('Split', style: ctx.text.item),
-                    for (var i = 0; i < rows.length; i++)
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              key: Key('part-name-$i'),
-                              controller: rows[i].name,
-                              inputFormatters: [
-                                LengthLimitingTextInputFormatter(maxPartName),
-                              ],
-                              decoration: InputDecoration(
-                                labelText: 'Name',
-                                errorText: rows[i].nameError,
-                              ),
-                              onChanged: (_) =>
-                                  setState(() => rows[i].nameError = null),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          SizedBox(
-                            width: 120,
-                            child: TextField(
-                              key: Key('part-amount-$i'),
-                              controller: rows[i].amount,
-                              keyboardType: TextInputType.numberWithOptions(
-                                decimal: s.decimals > 0,
-                              ),
-                              inputFormatters: [
-                                AmountInputFormatter(s.decimals),
-                              ],
-                              style: ctx.text.bodyAmount,
-                              decoration: InputDecoration(
-                                prefixText: s.currency.isEmpty
-                                    ? null
-                                    : '${s.currency} ',
-                                errorText: rows[i].amountError,
-                              ),
-                              onChanged: (_) =>
-                                  setState(() => rows[i].amountError = null),
-                            ),
-                          ),
-                          IconButton(
-                            key: Key('remove-part-$i'),
-                            icon: const Icon(Icons.close),
-                            tooltip: 'Remove part',
-                            onPressed: () =>
-                                setState(() => rows.removeAt(i).dispose()),
-                          ),
-                        ],
+                  inputFormatters: [AmountInputFormatter(s.decimals)],
+                  onChanged: (_) => setState(() => rows[i].amountError = null),
+                ),
+              ),
+              const SizedBox(width: Space.s1),
+              Padding(
+                padding: EdgeInsets.only(top: labelBlock),
+                child: IconKeycap(
+                  PixelIcons.close,
+                  key: Key('remove-part-$i'),
+                  tooltip: 'Remove part',
+                  onPressed: () => setState(() => rows.removeAt(i).dispose()),
+                ),
+              ),
+            ],
+          );
+
+          return LucentDialog(
+            title: '${category.name} · $label',
+            leading: own
+                ? LucentButton(
+                    'Use usual (${usualAmount == null ? 'none' : shownMoney(s, usualAmount)})',
+                    kind: KeycapKind.ghost,
+                    onPressed: () async {
+                      await s.clearMonthAmount(category.id, month);
+                      if (ctx.mounted) Navigator.pop(ctx);
+                    },
+                  )
+                : null,
+            actions: [
+              LucentButton(
+                'Cancel',
+                kind: KeycapKind.ghost,
+                onPressed: () => Navigator.pop(ctx),
+              ),
+              LucentButton(
+                'Save',
+                kind: KeycapKind.primary,
+                haptic: Haptic.none,
+                onPressed: save,
+              ),
+            ],
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LucentField(
+                  fieldKey: const Key('amount-field'),
+                  label: income ? 'Expected income' : 'Limit',
+                  helper: 'Leave empty for none.',
+                  error: error,
+                  prefix: s.currency.isEmpty ? null : s.currency,
+                  money: true,
+                  autofocus: true,
+                  controller: ctl,
+                  keyboardType: TextInputType.numberWithOptions(
+                    decimal: s.decimals > 0,
+                  ),
+                  inputFormatters: [AmountInputFormatter(s.decimals)],
+                  onChanged: (_) => setState(() => error = null),
+                  onSubmitted: (_) => save(),
+                ),
+                const SizedBox(height: Space.s5),
+                ChoiceSegments<bool>(
+                  value: usual,
+                  onChanged: (v) => setState(() => usual = v),
+                  options: [
+                    ChoiceOption(
+                      false,
+                      key: const Key('only-month'),
+                      label: 'Only',
+                      detail: label,
+                    ),
+                    ChoiceOption(
+                      true,
+                      key: const Key('usual-from'),
+                      label: 'Usual from',
+                      detail: '$label on',
+                    ),
+                  ],
+                ),
+                if (usual && note != null) ...[
+                  const SizedBox(height: Space.s2),
+                  Text(note, style: t.caption),
+                ],
+                if (total != null) ...[
+                  const SizedBox(height: Space.s5),
+                  const Hairline(indent: 0),
+                  const SizedBox(height: Space.s4),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text('SPLIT', style: t.label),
+                      const SizedBox(width: Space.s2),
+                      Expanded(
+                        child: rows.isEmpty
+                            ? const SizedBox.shrink()
+                            : remainder(),
                       ),
-                    TextButton.icon(
+                    ],
+                  ),
+                  const SizedBox(height: Space.s3),
+                  for (var i = 0; i < rows.length; i++) ...[
+                    if (i > 0) const SizedBox(height: Space.s3),
+                    partRow(i),
+                  ],
+                  if (rows.isNotEmpty) const SizedBox(height: Space.s3),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: LucentButton(
+                      'Add a part',
                       key: const Key('add-part'),
-                      icon: const Icon(Icons.add),
-                      label: const Text('Add a part'),
+                      kind: KeycapKind.ghost,
+                      icon: PixelIcons.plus,
                       onPressed: () =>
                           setState(() => rows.add(_PartRow('', ''))),
                     ),
-                    if (rows.isNotEmpty) remainderText(ctx),
-                  ],
-                  RadioGroup<bool>(
-                    groupValue: usual,
-                    onChanged: (v) => setState(() => usual = v ?? usual),
-                    child: Column(
-                      children: [
-                        RadioListTile<bool>(
-                          key: const Key('only-month'),
-                          contentPadding: EdgeInsets.zero,
-                          title: Text('Only $label'),
-                          value: false,
-                        ),
-                        RadioListTile<bool>(
-                          key: const Key('usual-from'),
-                          contentPadding: EdgeInsets.zero,
-                          title: Text('Usual amount from $label on'),
-                          value: true,
-                        ),
-                      ],
-                    ),
                   ),
-                  if (usual && note != null)
-                    Text(note, style: ctx.text.caption),
-                  if (own)
-                    TextButton(
-                      onPressed: () async {
-                        await s.clearMonthAmount(category.id, month);
-                        if (ctx.mounted) Navigator.pop(ctx);
-                      },
-                      child: Text(
-                        'Use usual (${usualAmount == null ? 'none' : shownMoney(s, usualAmount)})',
-                      ),
-                    ),
                 ],
-              ),
+              ],
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
-              ),
-              TextButton(onPressed: save, child: const Text('Save')),
-            ],
           );
         },
       ),

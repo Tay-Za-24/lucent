@@ -4,6 +4,7 @@ import '../data/store.dart';
 import '../theme.dart';
 import '../widgets/budget_ring.dart';
 import '../widgets/common.dart';
+import '../widgets/pixel.dart';
 import 'amount_editor.dart';
 import 'plan.dart';
 
@@ -24,14 +25,36 @@ class BudgetsScreen extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 48),
       children: [
         const MonthTitle(),
-        ListTile(
+        InkWell(
           key: const Key('plan-ahead'),
-          leading: const Icon(Icons.event_note_outlined),
-          title: const Text('Plan ahead'),
-          subtitle: const Text('Set next months\u2019 limits and expected income'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const PlanScreen()),
+          onTap: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => const PlanScreen())),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Plan ahead', style: t.item),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Set next months\u2019 limits and expected income',
+                        style: t.caption,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                PixelIcon(
+                  PixelIcons.chevronRight,
+                  size: 16,
+                  color: context.colors.ink2,
+                ),
+              ],
+            ),
           ),
         ),
         if (ring) BudgetRing(lines: lines, totalLimit: totalLimit),
@@ -48,7 +71,10 @@ class BudgetsScreen extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: MoneyText((totalLimit - totalSpent).abs(), style: t.headlineAmount),
+              child: MoneyText(
+                (totalLimit - totalSpent).abs(),
+                style: t.headlineAmount,
+              ),
             ),
           ),
           Padding(
@@ -63,9 +89,13 @@ class BudgetsScreen extends StatelessWidget {
         const SectionTitle('Expense categories'),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Text('Tap a category to set its monthly limit.', style: t.caption),
+          child: Text(
+            'Tap a category to set its monthly limit.',
+            style: t.caption,
+          ),
         ),
-        if (lines.isEmpty) const EmptyState('No expense categories yet. Add one in Settings.'),
+        if (lines.isEmpty)
+          const EmptyState('No expense categories yet. Add one in Settings.'),
         for (var i = 0; i < lines.length; i++) ...[
           const Hairline(indent: 0),
           BudgetRow(

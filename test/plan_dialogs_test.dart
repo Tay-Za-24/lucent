@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
+import 'package:lucent/widgets/controls.dart';
 
 import 'helpers.dart';
 
@@ -20,7 +21,7 @@ void main() {
     await tapAndSettle(tester, nav('Budgets'));
     await tapAndSettle(tester, find.text('Food'));
     await tester.enterText(find.byKey(const Key('amount-field')), '6000');
-    await tapAndSettle(tester, find.text('Save'));
+    await tapAndSettle(tester, find.widgetWithText(LucentButton, 'Save'));
 
     expect(store.limits[food.id], 6000);
     final plan = (await tester.runAsync(() => store.monthPlan(next)))!;
@@ -40,12 +41,15 @@ void main() {
     await tapAndSettle(tester, find.text('Food'));
     await tapAndSettle(tester, find.byKey(const Key('only-month')));
     await tester.enterText(find.byKey(const Key('amount-field')), '100');
-    await tapAndSettle(tester, find.text('Save'));
+    await tapAndSettle(tester, find.widgetWithText(LucentButton, 'Save'));
     expect(store.limits[food.id], 100);
     expect(store.bases[food.id], 6000);
 
     await tapAndSettle(tester, find.text('Food'));
-    await tapAndSettle(tester, find.text('Use usual (K 6,000)'));
+    await tapAndSettle(
+      tester,
+      find.widgetWithText(LucentButton, 'Use usual (K 6,000)'),
+    );
     expect(store.limits[food.id], 6000);
   });
 
@@ -55,7 +59,8 @@ void main() {
     final food = store.categories.firstWhere((c) => c.name == 'Food');
     final cur = store.currentMonth;
     await tester.runAsync(
-      () => store.setBase(food.id, 7000, from: DateTime(cur.year, cur.month + 3)),
+      () =>
+          store.setBase(food.id, 7000, from: DateTime(cur.year, cur.month + 3)),
     );
     await tester.pumpAndSettle();
 
@@ -83,13 +88,17 @@ void main() {
     await tapAndSettle(tester, nav('Budgets'));
     await tapAndSettle(tester, find.text('Food'));
     expect(
-      find.text('This replaces 2 changes planned from '
-          '${DateFormat('MMMM yyyy').format(m(3))} on.'),
+      find.text(
+        'This replaces 2 changes planned from '
+        '${DateFormat('MMMM yyyy').format(m(3))} on.',
+      ),
       findsOneWidget,
     );
   });
 
-  testWidgets('unchanged Save on Budgets keeps a month-only amount', (tester) async {
+  testWidgets('unchanged Save on Budgets keeps a month-only amount', (
+    tester,
+  ) async {
     final store = await openApp(tester);
     await onboard(tester);
     final food = store.categories.firstWhere((c) => c.name == 'Food');
@@ -101,20 +110,26 @@ void main() {
 
     await tapAndSettle(tester, nav('Budgets'));
     await tapAndSettle(tester, find.text('Food'));
-    await tapAndSettle(tester, find.text('Save'));
+    await tapAndSettle(tester, find.widgetWithText(LucentButton, 'Save'));
     expect(store.limits[food.id], 100);
     expect(store.bases[food.id], 6000);
     expect(store.ownThisMonth, contains(food.id));
   });
 
-  testWidgets('category box warns only when something would be replaced', (tester) async {
+  testWidgets('category box warns only when something would be replaced', (
+    tester,
+  ) async {
     final store = await openApp(tester);
     await onboard(tester);
     final food = store.categories.firstWhere((c) => c.name == 'Food');
     final cur = store.currentMonth;
     await tester.runAsync(() async {
       await store.setBase(food.id, 5000);
-      await store.setBase(food.id, 7000, from: DateTime(cur.year, cur.month + 3));
+      await store.setBase(
+        food.id,
+        7000,
+        from: DateTime(cur.year, cur.month + 3),
+      );
     });
     await tester.pumpAndSettle();
 

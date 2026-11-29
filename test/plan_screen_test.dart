@@ -1,9 +1,11 @@
+import 'dart:ui' show Tristate;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:lucent/data/goal.dart';
 import 'package:lucent/data/models.dart';
 import 'package:lucent/screens/plan.dart';
+import 'package:lucent/widgets/controls.dart';
 
 import 'helpers.dart';
 
@@ -17,6 +19,12 @@ String textOf(WidgetTester tester, String key) {
   if (w is Text) return w.data ?? w.textSpan!.toPlainText();
   return tester.widget<RichText>(inKey(key).first).text.toPlainText();
 }
+
+/// The tappable row of the category named [name] on the Plan screen.
+Finder planRow(String name) => find.ancestor(
+  of: find.text(name),
+  matching: find.byWidgetPredicate((w) => w is InkWell && w.onTap != null),
+);
 
 Future<void> openPlan(WidgetTester tester) async {
   await tapAndSettle(tester, nav('Budgets'));
@@ -41,32 +49,31 @@ void main() {
     await tapAndSettle(tester, find.text('Salary'));
     await tester.enterText(find.byKey(const Key('amount-field')), '1200000');
     await tapAndSettle(tester, find.byKey(const Key('usual-from')));
-    await tapAndSettle(tester, find.text('Save'));
+    await tapAndSettle(tester, find.widgetWithText(LucentButton, 'Save'));
 
     await tapAndSettle(tester, find.text('Rent'));
     await tester.enterText(find.byKey(const Key('amount-field')), '450000');
     await tapAndSettle(tester, find.byKey(const Key('usual-from')));
-    await tapAndSettle(tester, find.text('Save'));
+    await tapAndSettle(tester, find.widgetWithText(LucentButton, 'Save'));
 
     await tapAndSettle(tester, find.text('Food'));
     await tester.enterText(find.byKey(const Key('amount-field')), '200000');
-    await tapAndSettle(tester, find.text('Save'));
+    await tapAndSettle(tester, find.widgetWithText(LucentButton, 'Save'));
 
     expect(textOf(tester, 'plan-expected-in'), 'K 1,200,000');
     expect(textOf(tester, 'plan-planned-out'), 'K 650,000');
     expect(textOf(tester, 'plan-left-to-save'), 'K 550,000');
     expect(textOf(tester, 'plan-goal-status'), 'On track');
     expect(
-      find.descendant(of: find.widgetWithText(ListTile, 'Food'), matching: find.text('this month')),
+      find.descendant(of: planRow('Food'), matching: find.text('THIS MONTH')),
       findsOneWidget,
     );
     expect(
-      find.descendant(of: find.widgetWithText(ListTile, 'Rent'), matching: find.text('usual')),
+      find.descendant(of: planRow('Rent'), matching: find.text('USUAL')),
       findsOneWidget,
     );
 
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+    await tapAndSettle(tester, find.byTooltip('Back'));
     final food = store.categories.firstWhere((c) => c.name == 'Food');
     expect(store.limits[food.id], isNull);
   });
@@ -77,20 +84,32 @@ void main() {
     final cur = store.currentMonth;
     await openPlan(tester);
 
-    IconButton btn(String tip) =>
-        tester.widget<IconButton>(find.widgetWithIcon(IconButton, tip == 'Previous month' ? Icons.chevron_left : Icons.chevron_right));
+    final handle = tester.ensureSemantics();
+    bool enabled(String tip) {
+      final state = tester
+          .getSemantics(find.bySemanticsLabel(tip))
+          .getSemanticsData()
+          .flagsCollection
+          .isEnabled;
+      expect(state, isNot(Tristate.none));
+      return state == Tristate.isTrue;
+    }
     expect(find.byTooltip('Previous month'), findsOneWidget);
-    expect(btn('Previous month').onPressed, isNotNull);
+    expect(enabled('Previous month'), isTrue);
 
     await tapAndSettle(tester, find.byTooltip('Previous month'));
     expect(find.text(monthName(cur)), findsOneWidget);
-    expect(btn('Previous month').onPressed, isNull);
+    expect(enabled('Previous month'), isFalse);
 
     for (var i = 0; i < 12; i++) {
       await tapAndSettle(tester, find.byTooltip('Next month'));
     }
-    expect(find.text(monthName(DateTime(cur.year, cur.month + 12))), findsOneWidget);
-    expect(btn('Next month').onPressed, isNull);
+    expect(
+      find.text(monthName(DateTime(cur.year, cur.month + 12))),
+      findsOneWidget,
+    );
+    expect(enabled('Next month'), isFalse);
+    handle.dispose();
   });
 
   test('clampPlanMonth keeps the month within the planning range', () {
@@ -101,7 +120,9 @@ void main() {
     expect(clampPlanMonth(cur, cur), cur);
   });
 
-  testWidgets('saving an unchanged usual amount keeps it usual', (tester) async {
+  testWidgets('saving an unchanged usual amount keeps it usual', (
+    tester,
+  ) async {
     final store = await openApp(tester);
     await onboard(tester);
     final food = store.categories.firstWhere((c) => c.name == 'Food');
@@ -110,18 +131,20 @@ void main() {
     await openPlan(tester);
 
     Finder tag(String t) =>
-        find.descendant(of: find.widgetWithText(ListTile, 'Food'), matching: find.text(t));
-    expect(tag('usual'), findsOneWidget);
+        find.descendant(of: planRow('Food'), matching: find.text(t));
+    expect(tag('USUAL'), findsOneWidget);
     await tapAndSettle(tester, find.text('Food'));
-    await tapAndSettle(tester, find.text('Save'));
-    expect(tag('usual'), findsOneWidget);
-    expect(tag('this month'), findsNothing);
+    await tapAndSettle(tester, find.widgetWithText(LucentButton, 'Save'));
+    expect(tag('USUAL'), findsOneWidget);
+    expect(tag('THIS MONTH'), findsNothing);
   });
 
   testWidgets('percent goal without income', (tester) async {
     final store = await openApp(tester);
     await onboard(tester);
-    await tester.runAsync(() => store.setGoal(const SavingsGoal(GoalKind.percent, 20)));
+    await tester.runAsync(
+      () => store.setGoal(const SavingsGoal(GoalKind.percent, 20)),
+    );
     await tester.pumpAndSettle();
     await openPlan(tester);
     expect(textOf(tester, 'plan-goal-status'), 'Needs expected income');

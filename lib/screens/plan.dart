@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 import '../data/plan.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/controls.dart';
+import '../widgets/pixel.dart';
 import 'amount_editor.dart';
 
 /// Keeps [month] within this month and 12 months ahead.
@@ -78,52 +80,101 @@ class _PlanScreenState extends State<PlanScreen> {
     final plan = _plan;
     String fmt(int v) => shownMoney(s, v);
 
-    Widget row(PlanRow r) => ListTile(
-          leading: CategoryDot(r.category),
-          title: Text(r.category.name, style: t.body),
-          subtitle: r.parts.isEmpty
-              ? null
-              : Text(
-                  [
-                    for (final p in r.parts.take(3)) '${p.name} ${fmt(p.amount)}',
-                    if (r.parts.length > 3) '+${r.parts.length - 3} more',
-                  ].join(' · '),
-                  style: t.caption,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-          trailing: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              r.amount == null
-                  ? Text('—', style: t.bodyAmount)
-                  : MoneyText(r.amount!, style: t.bodyAmount),
-              if (r.amount != null || r.own)
-                Text(r.own ? 'this month' : 'usual', style: t.caption),
-            ],
-          ),
+    Widget tree(PlanRow r) {
+      final amount = r.amount;
+      final used = r.parts.fold<int>(0, (sum, p) => sum + p.amount);
+      final rest = amount == null ? 0 : amount - used;
+      TextStyle small(Color color) =>
+          t.item.copyWith(fontSize: 14, height: 20 / 14, color: color);
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(28, 0, 16, 12),
+        child: TreeList(
+          items: [
+            for (final p in r.parts)
+              TreeItem(
+                p.name,
+                trailing: MaskedText(fmt(p.amount), style: small(c.ink2)),
+              ),
+            if (rest > 0)
+              TreeItem(
+                'not split yet',
+                color: c.ink3,
+                trailing: MaskedText(fmt(rest), style: small(c.ink3)),
+              ),
+            if (rest < 0)
+              TreeItem(
+                'over by',
+                color: c.over,
+                trailing: MaskedText(fmt(-rest), style: small(c.over)),
+              ),
+          ],
+        ),
+      );
+    }
+
+    Widget row(PlanRow r) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkWell(
           onTap: () => _edit(r),
-        );
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: CategoryDot(r.category),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: Text(r.category.name, style: t.item)),
+                const SizedBox(width: 12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    r.amount == null
+                        ? Text('—', style: t.bodyAmount)
+                        : MoneyText(r.amount!, style: t.bodyAmount),
+                    if (r.amount != null || r.own) ...[
+                      const SizedBox(height: 4),
+                      r.own
+                          ? const Tag('This month', kind: TagKind.month)
+                          : const Tag('Usual'),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (r.parts.isNotEmpty) tree(r),
+      ],
+    );
 
     Widget section(String title, List<PlanRow> rows, String empty) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SectionTitle(title),
-            if (rows.isEmpty) EmptyState(empty) else ...rows.map(row),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionTitle(title),
+        if (rows.isEmpty)
+          EmptyState(empty)
+        else ...[
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) const Hairline(indent: 0),
+            row(rows[i]),
           ],
-        );
+        ],
+      ],
+    );
 
     Widget total(String label, Widget value) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(
-            children: [
-              Expanded(child: Text(label, style: t.body)),
-              value,
-            ],
-          ),
-        );
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: t.item)),
+          value,
+        ],
+      ),
+    );
 
     Widget totals(MonthPlan p) {
       final gp = p.goalProgress;
@@ -132,12 +183,30 @@ class _PlanScreenState extends State<PlanScreen> {
         children: [
           const Hairline(),
           const SizedBox(height: 8),
-          total('Expected in',
-              MoneyText(p.expectedIn, key: const Key('plan-expected-in'), style: t.bodyAmount)),
-          total('Planned out',
-              MoneyText(p.plannedOut, key: const Key('plan-planned-out'), style: t.bodyAmount)),
-          total('Left to save',
-              MoneyText(p.leftToSave, key: const Key('plan-left-to-save'), style: t.bodyAmount)),
+          total(
+            'Expected in',
+            MoneyText(
+              p.expectedIn,
+              key: const Key('plan-expected-in'),
+              style: t.bodyAmount,
+            ),
+          ),
+          total(
+            'Planned out',
+            MoneyText(
+              p.plannedOut,
+              key: const Key('plan-planned-out'),
+              style: t.bodyAmount,
+            ),
+          ),
+          total(
+            'Left to save',
+            MoneyText(
+              p.leftToSave,
+              key: const Key('plan-left-to-save'),
+              style: t.bodyAmount,
+            ),
+          ),
           if (gp != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -148,17 +217,18 @@ class _PlanScreenState extends State<PlanScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Savings goal', style: t.body),
+                        Text('Savings goal', style: t.item),
                         const SizedBox(height: 2),
                         Text(
                           gp.needsIncome
                               ? 'Needs expected income'
                               : gp.reached
-                                  ? 'On track'
-                                  : '${fmt(gp.toGo)} short',
+                              ? 'On track'
+                              : '${fmt(gp.toGo)} short',
                           key: const Key('plan-goal-status'),
                           style: t.caption.copyWith(
-                              color: gp.reached ? c.accent : null),
+                            color: gp.reached ? c.accent : null,
+                          ),
                         ),
                       ],
                     ),
@@ -174,7 +244,15 @@ class _PlanScreenState extends State<PlanScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Plan')),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: IconKeycap(
+          PixelIcons.chevronLeft,
+          tooltip: 'Back',
+          onPressed: () => Navigator.maybePop(context),
+        ),
+        title: const Text('Plan'),
+      ),
       body: MaxWidth(
         child: ListView(
           padding: const EdgeInsets.only(bottom: 48),
@@ -183,9 +261,11 @@ class _PlanScreenState extends State<PlanScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               child: Row(
                 children: [
-                  IconButton(
+                  IconKeycap(
+                    PixelIcons.chevronLeft,
+                    kind: KeycapKind.neutral,
                     tooltip: 'Previous month',
-                    icon: const Icon(Icons.chevron_left),
+                    haptic: Haptic.selection,
                     onPressed: month.isAfter(cur) ? () => _go(-1) : null,
                   ),
                   Expanded(
@@ -195,10 +275,14 @@ class _PlanScreenState extends State<PlanScreen> {
                       style: t.title,
                     ),
                   ),
-                  IconButton(
+                  IconKeycap(
+                    PixelIcons.chevronRight,
+                    kind: KeycapKind.neutral,
                     tooltip: 'Next month',
-                    icon: const Icon(Icons.chevron_right),
-                    onPressed: month.isBefore(_addMonths(cur, 12)) ? () => _go(1) : null,
+                    haptic: Haptic.selection,
+                    onPressed: month.isBefore(_addMonths(cur, 12))
+                        ? () => _go(1)
+                        : null,
                   ),
                 ],
               ),
