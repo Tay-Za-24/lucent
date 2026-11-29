@@ -31,7 +31,8 @@ const _pubPackages = {
   'synchronized',
   'typed_data',
   'vector_math',
-  'Inter font',
+  'Geist font',
+  'Departure Mono font',
 };
 
 /// Short licence name worked out from the licence text.

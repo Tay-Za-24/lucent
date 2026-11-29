@@ -35,7 +35,7 @@ A minimal, private budget tracker for Android. Everything you enter stays on you
 |---|---|
 | `README.md` | This file. |
 | `docs/SUMMARY.md` | A one-page plain-language description of the full Lucent idea. |
-| `docs/SPEC.md` | The detailed spec for a bigger, future multi-platform version. This app follows its design guide (§5); most of the rest isn't built. |
+| `docs/SPEC.md` | The detailed spec for a bigger, future multi-platform version. This app follows `docs/design-system/`; most of the rest isn't built. |
 | `pubspec.yaml` | The app's "shopping list": its name, version, the add-on libraries it uses, and the font files it bundles. |
 | `pubspec.lock` | Exact versions of those libraries, so every build is the same. Generated automatically. |
 | `analysis_options.yaml` | Rules for the code checker (`flutter analyze`). |

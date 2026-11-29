@@ -36,7 +36,7 @@
 - **Mac and Windows:** the system warns that it's from an unknown developer, and you choose to open it anyway (on a Mac, in System Settings). Expect this warning again after updates.
 
 ## How it looks
-Calm and simple. Light and dark modes, plain backgrounds, one blue accent, no gradients or heavy shadows. Numbers come first: big and clear, in the Inter typeface, with digits that line up neatly. Colors stay gentle, with no alarming reds and greens. Text grows with your phone's text-size setting.
+Calm and simple. Light and dark modes, plain backgrounds, one Fluorite (mint green) accent, no gradients or heavy shadows. Numbers come first: big and clear, in Geist Mono, with Geist for reading text and Departure Mono for small pixel labels, and digits that line up neatly. Colors stay gentle, with no alarming reds and greens. Text grows with your phone's text-size setting.
 
 ## Not in version 1
 Sharing a budget with family, rolling unused money into next month, other languages, receipt photos, tags or payees, and app-store downloads. These may come later.

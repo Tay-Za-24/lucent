@@ -518,7 +518,18 @@ class _LucentFieldState extends State<LucentField> {
                           maxLines: widget.maxLines,
                           style: style,
                           cursorColor: c.accent,
-                          decoration: InputDecoration.collapsed(
+                          // Only the LucentField box draws; the theme's input
+                          // borders must not show through.
+                          decoration: InputDecoration(
+                            isCollapsed: true,
+                            filled: false,
+                            contentPadding: EdgeInsets.zero,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            errorBorder: InputBorder.none,
+                            focusedErrorBorder: InputBorder.none,
+                            disabledBorder: InputBorder.none,
                             hintText: widget.hint,
                             hintStyle: style.copyWith(color: c.ink3),
                           ),

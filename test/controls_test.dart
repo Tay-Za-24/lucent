@@ -90,6 +90,28 @@ void main() {
     expect(log, ['HapticFeedbackType.selectionClick']);
   });
 
+  testWidgets('field inner TextField draws no border of its own', (tester) async {
+    await tester.pumpWidget(host(const SizedBox(
+        width: 300, child: LucentField(label: 'Name', fieldKey: Key('f')))));
+    final d = tester.widget<TextField>(find.byKey(const Key('f'))).decoration!;
+    expect(d.isCollapsed, isTrue);
+    expect(d.filled, isFalse);
+    for (final b in [
+      d.border,
+      d.enabledBorder,
+      d.focusedBorder,
+      d.errorBorder,
+      d.focusedErrorBorder,
+      d.disabledBorder,
+    ]) {
+      expect(b, InputBorder.none);
+    }
+    // The themed OutlineInputBorder must not be painted.
+    final box = tester.renderObject(find.descendant(
+        of: find.byKey(const Key('f')), matching: find.byType(InputDecorator)));
+    expect(box.toStringDeep(), isNot(contains('OutlineInputBorder')));
+  });
+
   testWidgets('field label sits above the box', (tester) async {
     await tester.pumpWidget(host(const SizedBox(
         width: 300,

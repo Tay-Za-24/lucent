@@ -87,7 +87,7 @@ v1 is distributed by direct install (APK, sideloaded IPA, unsigned Mac app, unsi
 | **Transactions** | List grouped by day with daily totals. Filters: type, category, date range, text search in notes. Swipe to delete (with undo snackbar). |
 | **Add / Edit Transaction** | Expense/Income toggle, large amount entry (formats in minor units as you type), category list, date (defaults to today), note, "Repeat…" shortcut that creates a recurring rule. |
 | **Categories** | Separate expense and income lists; add, rename, change color, optional icon, reorder, archive (archived categories keep their history). The last active category of each kind can't be archived or deleted. |
-| **Budgets** | For the selected calendar month, each budgeted category shows limit, spent, left and a thin progress bar (color rules in §5). Past months are read-only views showing the limits that applied then. No carry-over: every month starts clean on the 1st. |
+| **Budgets** | For the selected calendar month, each budgeted category shows limit, spent, left and a thin progress bar (color rules in `docs/design-system/`). Past months are read-only views showing the limits that applied then. No carry-over: every month starts clean on the 1st. |
 | **Edit Budget** | Set or clear a category's monthly limit. The change applies from the current month onward; limits continue month to month until changed. |
 | **Savings Goals** | Rows with name, saved/target, % complete, and target date plus "needed per month" if a date is set. |
 | **Goal Detail** | Progress bar, list of contributions (withdrawals as negative amounts), add contribution, edit goal, mark completed or archive. |
@@ -104,7 +104,7 @@ v1 is distributed by direct install (APK, sideloaded IPA, unsigned Mac app, unsi
 ### 4.1 Category onboarding screen
 - **Title:** "Create your categories". **Subtitle:** "Add the ones you use. You can change them any time."
 - Two sections, **Expenses** and **Income**, each with an inline field ("Add an expense category", placeholder *e.g. Groceries*) and an Add button (Enter also adds). Placeholder text is only a hint; nothing is created unless the user types it.
-- Added categories appear as rows (color dot + name) with rename and remove. Colors are assigned automatically from the palette in §5 in rotation; the user can change them later.
+- Added categories appear as rows (color dot + name) with rename and remove. Colors are assigned automatically from the palette in the design system (tokens `cat-1` to `cat-8`) in rotation; the user can change them later.
 - Validation: name 1–40 characters after trimming, unique per kind (case-insensitive).
 - **Continue** is disabled until there is at least one expense and one income category; helper text says what's missing ("Add at least one income category").
 - New categories get ordinary random UUIDv7 IDs. There are no seeded or fixed-ID categories. Cross-device duplicates are handled by UUID and by merge (§9.6).
@@ -119,9 +119,9 @@ The full design system (tokens, components, rules) lives in `docs/design-system/
 - **Themes:** Obsidian (dark) and Quartz (light), following the phone by default; Settings overrides it.
 - **Accent:** Fluorite, the single accent colour, used for actions, selection, focus, progress and income.
 - **Fonts:** Geist Mono (amounts and data), Geist (reading text) and Departure Mono (pixel labels), all bundled and never downloaded; their OFL/MIT licences are registered with the licence page.
-- **Keycaps and haptics:** buttons and keys are pixel keycaps that press down; each press type maps to one haptic (light tick, selection click, heavier tick for save and delete) as set out in the design system.
+- **Keycaps and haptics:** buttons and keys are pixel keycaps that press down, with a haptic per press type: `lightImpact` for keycaps, the add button and the eye toggle; `selectionClick` for tabs, segments, month arrows and the theme setting; `mediumImpact` for a Save that writes and for Goal reached; `heavyImpact` for a Save blocked by an error.
 - **Motion:** stepped (frame-by-frame, no easing or bounce); everything becomes instant when the phone asks for reduced motion.
-- **Hidden amounts:** with amounts hidden, every figure is replaced by a pixel mask of the same width.
+- **Hidden amounts:** with amounts hidden, digits and sign become a dithered pixel block about 5 characters wide (2 for percentages of money), the currency symbol stays, and screen readers hear "Amount hidden".
 - **Accessibility:** text at least 4.5:1 contrast, touch targets at least 44px, and labels never rely on colour alone.
 
 ---
@@ -179,7 +179,7 @@ Rules:
 
 **`books`**: `name TEXT`, `kind TEXT` (`private` in v1; `shared` reserved for v2), `sort_order INTEGER`, + metadata (`book_id` = self). v1 has **one hidden default book**, created on first launch with the deterministic ID from 7.4, so every install's default book has the same ID and sent data lands in it without remapping. The UI never shows books in v1. Multiple books arrive in v2.
 
-**`categories`**: `name TEXT`, `kind TEXT` (`expense`|`income`), `icon TEXT NULL`, `color_index INTEGER` (0–7, palette in §5), `sort_order INTEGER`, `archived INTEGER(0/1)`, `merged_into TEXT NULL` (FK → categories; set when this category was merged into another, see 9.6), + metadata. **No seeded categories**: all are user-created with UUIDv7 IDs. Invariant: at least one active (non-archived, non-deleted) category of each kind.
+**`categories`**: `name TEXT`, `kind TEXT` (`expense`|`income`), `icon TEXT NULL`, `color_index INTEGER` (0–7, palette: design-system tokens `cat-1` to `cat-8`), `sort_order INTEGER`, `archived INTEGER(0/1)`, `merged_into TEXT NULL` (FK → categories; set when this category was merged into another, see 9.6), + metadata. **No seeded categories**: all are user-created with UUIDv7 IDs. Invariant: at least one active (non-archived, non-deleted) category of each kind.
 
 **`transactions`**
 
@@ -560,7 +560,7 @@ Property-based tests for recurrence (month ends, leap years, intervals) and for 
 | D1 | Name and identifiers | **Lucent.** Package/bundle ID `app.lucent.budget`; mDNS `_lucent._tcp`; URI `lucent://`; files `.lucent` (magic `LCNT`, format `lucent-bundle`). | Header, §9.3, §9.4, §9.6–9.7, §10.3, §12.1 |
 | D2 | Budget month | Calendar months, reset on the 1st. Past months persist and are browsable. | §4, §7.1, §7.6 |
 | D3 | Recurring default | Auto-post by default; "Ask me first" available per rule. | §4, §7.3, §8.1 |
-| D4 | Language | English only in v1; all strings in one `app_en.arb` file. | §5, §11 |
+| D4 | Language | English only in v1; all strings in one `app_en.arb` file. | §11 |
 | D5 | Distribution | Direct install only, no app stores: APK (Android), sideloaded unsigned IPA via AltStore/SideStore/Xcode with a free Apple ID (7-day expiry, 3-app limit), ad-hoc signed Mac app (Gatekeeper "Open Anyway"), unsigned Windows installer (SmartScreen "Run anyway"). | §12.2 |
 | D6 | Savings | Contributions show as a separate **Saved** line, not spending. Net = In − Out − Saved. | §4, §5, §7.6 |
 | D7 | Carry-over | None in v1; each month starts clean. Carry-over listed as future. | §7.6, §13 |

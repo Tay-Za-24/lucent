@@ -73,4 +73,19 @@ void main() {
     expect(find.textContaining('Permission is hereby granted'), findsOneWidget);
     expect(find.text('Full license texts'), findsOneWidget);
   });
+
+  test('each bundled font gets its own licence line', () async {
+    LicenseRegistry.reset();
+    LicenseRegistry.addLicense(() async* {
+      yield const LicenseEntryWithLineBreaks(
+          ['Geist font'], 'SIL Open Font License');
+      yield const LicenseEntryWithLineBreaks(
+          ['Departure Mono font'], 'Permission is hereby granted, free of charge');
+    });
+    addTearDown(LicenseRegistry.reset);
+    final (groups, sdk) = await loadLicenseGroups();
+    expect(sdk, 0);
+    expect(groups.map((g) => g.name), ['Departure Mono font', 'Geist font']);
+    expect(groups.map((g) => g.types.single), ['MIT', 'OFL-1.1']);
+  });
 }
