@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/models.dart';
 import '../money.dart';
@@ -70,6 +71,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               label: 'Currency symbol',
               controller: _currency,
               hint: 'e.g. K, \$',
+              inputFormatters: [LengthLimitingTextInputFormatter(5)],
               onChanged: (v) => s.setCurrency(v),
             ),
             const SizedBox(height: 24),

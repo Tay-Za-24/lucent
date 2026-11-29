@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/models.dart';
 import '../data/store.dart';
@@ -209,6 +210,7 @@ Future<void> editCurrency(BuildContext context) async {
       content: LucentField(
         controller: ctl,
         autofocus: true,
+        inputFormatters: [LengthLimitingTextInputFormatter(5)],
         hint: 'e.g. K, \$, \u20ac',
         onSubmitted: (x) => Navigator.pop(ctx, x),
       ),
