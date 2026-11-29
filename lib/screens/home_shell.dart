@@ -37,7 +37,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      const HomeScreen(),
+      HomeScreen(celebrate: _tab == 0),
       const TransactionsScreen(),
       const BudgetsScreen(),
       const HistoryScreen(),

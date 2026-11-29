@@ -333,6 +333,44 @@ class AddKeycap extends StatelessWidget {
   );
 }
 
+// ---------------------------------------------------------------- Label
+
+/// The `label` role: shown uppercase, but screen readers get [text] as
+/// written (sentence case), so it is not spelled out letter by letter.
+class LabelText extends StatelessWidget {
+  const LabelText(
+    this.text, {
+    super.key,
+    this.style,
+    this.color,
+    this.maxLines,
+    this.overflow,
+    this.textAlign,
+  });
+
+  final String text;
+  final TextStyle? style;
+  final Color? color;
+  final int? maxLines;
+  final TextOverflow? overflow;
+  final TextAlign? textAlign;
+
+  @override
+  Widget build(BuildContext context) {
+    var st = context.text.label;
+    if (style != null) st = st.merge(style);
+    if (color != null) st = st.copyWith(color: color);
+    return Text(
+      text.toUpperCase(),
+      semanticsLabel: text,
+      style: st,
+      maxLines: maxLines,
+      overflow: overflow,
+      textAlign: textAlign,
+    );
+  }
+}
+
 // ---------------------------------------------------------------- Tag
 
 enum TagKind { usual, month, archived }
@@ -368,10 +406,7 @@ class Tag extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        child: Text(
-          text.toUpperCase(),
-          style: context.text.label.copyWith(color: fg),
-        ),
+        child: LabelText(text, color: fg),
       ),
     );
   }
@@ -398,6 +433,7 @@ class LucentField extends StatefulWidget {
     this.onChanged,
     this.onSubmitted,
     this.money = false,
+    this.large = false,
     this.maxLines = 1,
     this.focusNode,
   });
@@ -418,6 +454,9 @@ class LucentField extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final bool money;
+
+  /// The amount being typed: display size, symbol in ink2 at 60%.
+  final bool large;
   final int maxLines;
   final FocusNode? focusNode;
 
@@ -463,7 +502,11 @@ class _LucentFieldState extends State<LucentField> {
         : _node.hasFocus
         ? BorderSide(color: c.accent, width: 2)
         : BorderSide(color: c.lineStrong);
-    var style = widget.money ? text.bodyAmount : text.item;
+    var style = widget.large
+        ? text.displayAmount
+        : widget.money
+        ? text.bodyAmount
+        : text.item;
     if (widget.textColor != null) style = style.copyWith(color: widget.textColor);
     final below = widget.error ?? widget.helper;
 
@@ -473,7 +516,7 @@ class _LucentFieldState extends State<LucentField> {
       children: [
         if (widget.label != null) ...[
           ExcludeSemantics(
-            child: Text(widget.label!.toUpperCase(), style: text.label),
+            child: LabelText(widget.label!),
           ),
           const SizedBox(height: Space.s2),
         ],
@@ -498,9 +541,15 @@ class _LucentFieldState extends State<LucentField> {
                     if (widget.prefix != null) ...[
                       Text(
                         widget.prefix!,
-                        style: style.copyWith(color: c.ink2),
+                        style: widget.large
+                            ? style.copyWith(
+                                fontSize: (style.fontSize ?? 16) * 0.6,
+                                color: c.ink2,
+                                letterSpacing: 0,
+                              )
+                            : style.copyWith(color: c.ink2),
                       ),
-                      const SizedBox(width: Space.s2),
+                      SizedBox(width: widget.large ? Space.s1 : Space.s2),
                     ],
                     Expanded(
                       child: Semantics(
@@ -618,10 +667,7 @@ class ChoiceSegments<T> extends StatelessWidget {
                   if (o.detail == null)
                     Text(o.label, style: text.button.copyWith(color: fg))
                   else ...[
-                    Text(
-                      o.label.toUpperCase(),
-                      style: text.label.copyWith(color: fg),
-                    ),
+                    LabelText(o.label, color: fg),
                     Text(o.detail!, style: text.item.copyWith(color: fg)),
                   ],
                 ],
@@ -813,7 +859,12 @@ class LucentDialog extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(title, style: context.text.title),
+                  Semantics(
+                    container: true,
+                    namesRoute: true,
+                    header: true,
+                    child: Text(title, style: context.text.title),
+                  ),
                   const SizedBox(height: Space.s5),
                   Flexible(child: SingleChildScrollView(child: content)),
                   const SizedBox(height: Space.s5),

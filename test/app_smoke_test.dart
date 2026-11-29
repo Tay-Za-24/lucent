@@ -39,7 +39,7 @@ void main() {
     await tap(find.byTooltip('Add entry'));
     await tester.enterText(find.byType(TextField).first, '1500');
     await tap(find.text('Food'));
-    await tap(find.widgetWithText(LucentButton, 'Save'));
+    await tap(find.widgetWithText(LucentButton, 'Save').last);
     expect(store.totalOut, 1500);
 
     await tap(nav('Budgets'));

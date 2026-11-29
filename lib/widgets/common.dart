@@ -138,7 +138,7 @@ class BudgetRow extends StatelessWidget {
     final Widget status;
     double? pct;
     if (limit == null) {
-      status = Text('NO LIMIT', style: t.label);
+      status = const LabelText('No limit');
     } else {
       // A zero limit with spend has no real percentage: full bar, no figure.
       pct = limit <= 0 ? (line.spent > 0 ? 101.0 : 0.0) : line.spent * 100 / limit;
@@ -266,9 +266,8 @@ class SectionTitle extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Flexible(
-          child: Text(
-            text.toUpperCase(),
-            style: context.text.label,
+          child: LabelText(
+            text,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -389,15 +388,30 @@ class _GoalReached extends StatefulWidget {
 
 class _GoalReachedState extends State<_GoalReached> {
   bool _glint = false;
+  DateTime? _glintMonth;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _maybeGlint();
+  }
+
+  @override
+  void didUpdateWidget(_GoalReached old) {
+    super.didUpdateWidget(old);
+    _maybeGlint();
+  }
+
+  /// Glints once per month per run, but only while Home is actually on
+  /// screen: celebrating, and not covered by another route (entry form).
+  void _maybeGlint() {
     if (!widget.celebrate) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
     final s = StoreScope.read(context);
     if (s.glintedMonth == s.month) return;
     s.glintedMonth = s.month;
     _glint = true;
+    _glintMonth = s.month;
     WidgetsBinding.instance.addPostFrameCallback((_) => fireHaptic(Haptic.medium));
   }
 
@@ -405,7 +419,7 @@ class _GoalReachedState extends State<_GoalReached> {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      PixelCrystal(cell: 2, glint: _glint),
+      PixelCrystal(key: ValueKey(_glintMonth), cell: 2, glint: _glint),
       const SizedBox(width: 8),
       Flexible(
         child: Text(
@@ -418,6 +432,12 @@ class _GoalReachedState extends State<_GoalReached> {
     ],
   );
 }
+
+final _maskSentinel = RegExp('$hiddenAmount|\u2022\u2022%');
+
+/// [s] as a screen reader should hear it: each hidden amount or percent
+/// becomes "Amount hidden".
+String spokenMasked(String s) => s.replaceAll(_maskSentinel, 'Amount hidden');
 
 /// Text where each run of [hiddenAmount] (or the percent mask) renders as a
 /// [PixelMask]. Screen readers hear "Amount hidden" for each run.
@@ -435,11 +455,9 @@ class MaskedText extends StatelessWidget {
   final int? maxLines;
   final TextOverflow? overflow;
 
-  static final _sentinel = RegExp('$hiddenAmount|\u2022\u2022%');
-
   @override
   Widget build(BuildContext context) {
-    final matches = _sentinel.allMatches(text).toList();
+    final matches = _maskSentinel.allMatches(text).toList();
     if (matches.isEmpty) {
       return Text(text,
           style: style,
@@ -464,7 +482,7 @@ class MaskedText extends StatelessWidget {
       textAlign: textAlign,
       maxLines: maxLines,
       overflow: overflow,
-      semanticsLabel: text.replaceAll(_sentinel, 'Amount hidden'),
+      semanticsLabel: spokenMasked(text),
     );
   }
 }

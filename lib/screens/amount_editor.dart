@@ -197,6 +197,7 @@ Future<void> showAmountEditor(
                   controller: rows[i].amount,
                   error: rows[i].amountError,
                   money: true,
+                  prefix: s.currency.isEmpty ? null : s.currency,
                   keyboardType: TextInputType.numberWithOptions(
                     decimal: s.decimals > 0,
                   ),
@@ -283,7 +284,7 @@ Future<void> showAmountEditor(
                 ),
                 if (usual && note != null) ...[
                   const SizedBox(height: Space.s2),
-                  Text(note, style: t.caption),
+                  MaskedText(note, style: t.caption),
                 ],
                 if (total != null) ...[
                   const SizedBox(height: Space.s5),
@@ -293,7 +294,7 @@ Future<void> showAmountEditor(
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
                     children: [
-                      Text('SPLIT', style: t.label),
+                      const LabelText('Split'),
                       const SizedBox(width: Space.s2),
                       Expanded(
                         child: rows.isEmpty

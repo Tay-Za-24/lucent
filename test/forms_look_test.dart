@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucent/data/models.dart';
+import 'package:lucent/data/store.dart';
 import 'package:lucent/widgets/controls.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart' show inMemoryDatabasePath;
 
 import 'helpers.dart';
 
@@ -76,7 +78,7 @@ void main() {
   });
 
   testWidgets('archive is a choice', (tester) async {
-    final store = await openApp(tester);
+    await openApp(tester);
     await onboard(tester);
     await tapAndSettle(tester, nav('Settings'));
     await tapAndSettle(tester, find.text('Categories'));
@@ -92,7 +94,10 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
     });
     await tester.pumpAndSettle();
-    expect(store.categories.firstWhere((c) => c.name == 'Food').archived, isTrue);
+    // Re-read from the database: the in-memory object changes before the write.
+    final reopened =
+        (await tester.runAsync(() => AppStore.open(path: inMemoryDatabasePath)))!;
+    expect(reopened.categories.firstWhere((c) => c.name == 'Food').archived, isTrue);
   });
 
   testWidgets('blocked save ticks heavy', (tester) async {
@@ -101,7 +106,7 @@ void main() {
     final log = captureHaptics(tester);
     await tapAndSettle(tester, find.byTooltip('Add entry'));
     log.clear();
-    await tapAndSettle(tester, find.widgetWithText(LucentButton, 'Save'));
+    await tapAndSettle(tester, find.widgetWithText(LucentButton, 'Save').last);
     expect(log, contains('HapticFeedbackType.heavyImpact'));
     expect(find.text('Enter an amount greater than zero'), findsWidgets);
   });

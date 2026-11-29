@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../data/store.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'controls.dart';
 
 /// Doughnut chart of this month's spending: one flat segment per expense
 /// category (in its color), total spent in the hollow center, and a legend.
@@ -33,9 +34,10 @@ class BudgetRing extends StatelessWidget {
       child: Column(
         children: [
           Semantics(
-            label:
-                'Spent ${fmt(total)} this month'
-                '${totalLimit > 0 ? ' of ${fmt(totalLimit)} budget' : ''}',
+            label: spokenMasked(
+              'Spent ${fmt(total)} this month'
+              '${totalLimit > 0 ? ' of ${fmt(totalLimit)} budget' : ''}',
+            ),
             child: SizedBox.square(
               dimension: 220,
               child: CustomPaint(
@@ -46,7 +48,7 @@ class BudgetRing extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text('SPENT', style: t.label),
+                        const LabelText('Spent'),
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           child: MoneyText(total, style: t.headlineAmount),

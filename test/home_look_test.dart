@@ -6,6 +6,7 @@ import 'package:lucent/theme.dart';
 import 'package:lucent/main.dart';
 import 'package:lucent/screens/home.dart';
 import 'package:lucent/widgets/common.dart';
+import 'package:lucent/widgets/controls.dart';
 import 'package:lucent/widgets/pixel.dart';
 
 import 'helpers.dart';
@@ -70,6 +71,32 @@ void main() {
     expect(find.text('Goal reached'), findsOneWidget);
     expect(find.byKey(const Key('crystal-glint')), findsNothing);
     expect(haptics.where((h) => h == 'HapticFeedbackType.mediumImpact').length, 1);
+  });
+
+  testWidgets('goal reached from the Entries tab glints once, on Home', (tester) async {
+    final haptics = captureHaptics(tester);
+    final store = await openApp(tester);
+    await onboard(tester);
+    await tester.runAsync(() => store.setGoal(const SavingsGoal(GoalKind.amount, 1000)));
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, nav('Entries'));
+    await tapAndSettle(tester, find.byTooltip('Add entry'));
+    await tapAndSettle(tester, find.text('Income'));
+    await tester.enterText(find.byType(TextField).first, '5000');
+    await tapAndSettle(tester, find.text('Salary'));
+    haptics.clear();
+    await tapAndSettle(tester, find.widgetWithText(LucentButton, 'Save').last);
+    // Back on Entries: Home is off-screen, so nothing glinted or ticked yet.
+    expect(find.byKey(const Key('crystal-glint')), findsNothing);
+    expect(store.glintedMonth, isNull);
+    await tester.tap(nav('Home'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const Key('crystal-glint')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('crystal-glint')), findsNothing);
+    // The save's own medium tick plus exactly one for the goal.
+    expect(haptics.where((h) => h == 'HapticFeedbackType.mediumImpact').length, 2);
   });
 
   testWidgets('goal bar and percent stay accent at 85% or more', (tester) async {

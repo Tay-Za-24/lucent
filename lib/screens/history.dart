@@ -146,7 +146,7 @@ class _MonthDetailScreenState extends State<MonthDetailScreen> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                    child: Text('NET', style: t.label),
+                    child: const LabelText('Net'),
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -212,7 +212,7 @@ class _Figure extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label.toUpperCase(), style: context.text.label),
+      LabelText(label),
       const SizedBox(height: 4),
       FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: child),
     ],

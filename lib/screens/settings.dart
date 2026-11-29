@@ -219,13 +219,16 @@ Future<void> editCurrency(BuildContext context) async {
         LucentButton(
           'Save',
           kind: KeycapKind.primary,
-          haptic: Haptic.medium,
+          haptic: Haptic.none,
           onPressed: () => Navigator.pop(ctx, ctl.text),
         ),
       ],
     ),
   );
-  if (v != null) await s.setCurrency(v);
+  if (v != null && v.trim() != s.currency) {
+    fireHaptic(Haptic.medium);
+    await s.setCurrency(v);
+  }
 }
 
 /// Add, rename, recolor, archive (and delete unused) categories.

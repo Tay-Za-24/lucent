@@ -79,7 +79,7 @@ class BudgetsScreen extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-            child: Text(
+            child: MaskedText(
               '${shownMoney(s, totalSpent)} of '
               '${shownMoney(s, totalLimit)} spent',
               style: t.caption,

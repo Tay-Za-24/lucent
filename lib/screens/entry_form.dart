@@ -109,7 +109,6 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       _showError(amountError ?? categoryError!);
       return;
     }
-    fireHaptic(Haptic.medium);
     setState(() => _saving = true);
     try {
       await s.saveEntry(
@@ -120,7 +119,9 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
         date: _date,
         note: _note.text,
       );
+      fireHaptic(Haptic.medium);
     } catch (e) {
+      fireHaptic(Haptic.heavy);
       if (mounted) {
         setState(() => _saving = false);
         _showError('Couldn\u2019t save: $e');
@@ -191,6 +192,12 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
         ),
         title: Text(editing ? 'Edit entry' : 'New entry', style: t.title),
         actions: [
+          LucentButton(
+            'Save',
+            kind: KeycapKind.ghost,
+            haptic: Haptic.none,
+            onPressed: _saving ? null : _save,
+          ),
           if (editing)
             Padding(
               padding: const EdgeInsets.only(right: Space.s2),
@@ -216,6 +223,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
               controller: _amount,
               autofocus: !editing,
               money: true,
+              large: true,
               textColor: _kind == Kind.income ? c.accent : null,
               prefix: s.currency.isEmpty ? null : s.currency,
               hint: s.decimals > 0 ? '0.00' : '0',
@@ -227,7 +235,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
               },
             ),
             const SizedBox(height: Space.s5),
-            Text('CATEGORY', style: t.label),
+            const LabelText('Category'),
             const SizedBox(height: Space.s2),
             Wrap(
               spacing: Space.s2,
@@ -263,7 +271,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
               Text(_categoryError!, style: t.caption.copyWith(color: c.over)),
             ],
             const SizedBox(height: Space.s5),
-            Text('DATE', style: t.label),
+            const LabelText('Date'),
             const SizedBox(height: Space.s2),
             Align(
               alignment: Alignment.centerLeft,
@@ -275,7 +283,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
             ),
             const SizedBox(height: Space.s5),
             LucentField(
-              label: 'Note',
+              label: 'Note (optional)',
               controller: _note,
               textCapitalization: TextCapitalization.sentences,
               maxLines: 3,

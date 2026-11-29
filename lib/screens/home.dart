@@ -8,7 +8,10 @@ import 'goal_editor.dart';
 
 /// Month overview: Net (large), In and Out, then budget progress.
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.celebrate = true});
+
+  /// Whether the goal glint may play (false while Home is on another tab).
+  final bool celebrate;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +39,7 @@ class HomeScreen extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-          child: Text('NET', style: t.label),
+          child: const LabelText('Net'),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -57,14 +60,14 @@ class HomeScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: _Figure(
-                  label: 'IN',
+                  label: 'In',
                   sub: s.expectedIn == null ? null : 'of ${shownMoney(s, s.expectedIn!)} expected',
                   child: MoneyText(s.totalIn, style: t.bodyAmount, plus: s.totalIn > 0, color: c.accent),
                 ),
               ),
               const SizedBox(width: 16),
               Expanded(
-                child: _Figure(label: 'OUT', child: MoneyText(s.totalOut, style: t.bodyAmount)),
+                child: _Figure(label: 'Out', child: MoneyText(s.totalOut, style: t.bodyAmount)),
               ),
             ],
           ),
@@ -84,7 +87,7 @@ class HomeScreen extends StatelessWidget {
                 ),
         ),
         if (goal != null)
-          GoalRow(progress: goal, celebrate: true, onTap: () => showGoalEditor(context))
+          GoalRow(progress: goal, celebrate: celebrate, onTap: () => showGoalEditor(context))
         else
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -126,7 +129,7 @@ class _Figure extends StatelessWidget {
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: context.text.label),
+          LabelText(label),
           const SizedBox(height: 4),
           FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: child),
           if (sub != null) ...[

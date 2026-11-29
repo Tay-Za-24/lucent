@@ -562,7 +562,7 @@ Property-based tests for recurrence (month ends, leap years, intervals) and for 
 | D3 | Recurring default | Auto-post by default; "Ask me first" available per rule. | §4, §7.3, §8.1 |
 | D4 | Language | English only in v1; all strings in one `app_en.arb` file. | §11 |
 | D5 | Distribution | Direct install only, no app stores: APK (Android), sideloaded unsigned IPA via AltStore/SideStore/Xcode with a free Apple ID (7-day expiry, 3-app limit), ad-hoc signed Mac app (Gatekeeper "Open Anyway"), unsigned Windows installer (SmartScreen "Run anyway"). | §12.2 |
-| D6 | Savings | Contributions show as a separate **Saved** line, not spending. Net = In − Out − Saved. | §4, §5, §7.6 |
+| D6 | Savings | Contributions show as a separate **Saved** line, not spending. Net = In − Out − Saved. | §4 (Home), §7.6; look: `docs/design-system/` |
 | D7 | Carry-over | None in v1; each month starts clean. Carry-over listed as future. | §7.6, §13 |
 | D8 | Books | One hidden default book (deterministic ID) in v1; multiple books in v2. | §7.3, §7.4, §13 |
 | D9 | Security | **No biometric/PIN lock.** DB key held in the OS keystore/Keychain only; no DB passphrase. | §9.8, §10.2, §11 |

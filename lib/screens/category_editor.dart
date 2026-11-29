@@ -148,10 +148,10 @@ Future<void> showCategoryEditor(BuildContext context,
             ),
             if (laterNote != null && limitChanged) ...[
               const SizedBox(height: Space.s1),
-              Text(laterNote, style: t.caption),
+              MaskedText(laterNote, style: t.caption),
             ],
             const SizedBox(height: Space.s4),
-            Text('COLOR', style: t.label),
+            const LabelText('Color'),
             const SizedBox(height: Space.s2),
             Wrap(
               children: [
@@ -163,7 +163,7 @@ Future<void> showCategoryEditor(BuildContext context,
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () {
-                        fireHaptic(Haptic.light);
+                        fireHaptic(Haptic.selection);
                         setState(() => color = i);
                       },
                       child: SizedBox(
