@@ -348,6 +348,22 @@ abstract final class PixelIcons {
     '.##.........',
     '............',
   ]);
+
+  /// A jar with a coin in it.
+  static const PixelGlyph savings = PixelGlyph([
+    '............',
+    '...######...',
+    '....####....',
+    '..########..',
+    '.#........#.',
+    '.#...##...#.',
+    '.#..#..#..#.',
+    '.#...##...#.',
+    '.#........#.',
+    '.#........#.',
+    '..########..',
+    '............',
+  ]);
 }
 
 class PixelIcon extends StatelessWidget {

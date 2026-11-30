@@ -5,6 +5,7 @@ import '../widgets/common.dart';
 import '../widgets/controls.dart';
 import '../widgets/pixel.dart';
 import 'goal_editor.dart';
+import 'savings.dart';
 
 /// Month overview: Net (large), In and Out, then budget progress.
 class HomeScreen extends StatelessWidget {
@@ -103,6 +104,38 @@ class HomeScreen extends StatelessWidget {
               ],
             ),
           ),
+        SectionTitle(
+          'Savings',
+          trailing: s.hasSavings
+              ? FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: MoneyText(
+                    s.savingsTotal,
+                    key: const Key('savings-total'),
+                    style: t.label.copyWith(color: c.ink),
+                  ),
+                )
+              : null,
+        ),
+        if (s.hasSavings)
+          const _SavingsTree()
+        else
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('How much have you saved so far?', style: t.caption),
+                const SizedBox(height: Space.s3),
+                LucentButton(
+                  'Set starting amount',
+                  key: const Key('set-starting-amount'),
+                  onPressed: () => showAddMoney(context, note: 'Starting amount'),
+                ),
+              ],
+            ),
+          ),
         const SectionTitle('Budgets'),
         if (lines.isEmpty)
           Padding(
@@ -138,4 +171,50 @@ class _Figure extends StatelessWidget {
           ],
         ],
       );
+}
+
+/// Savings parts as a tree, "not split yet" last. Opens the Savings screen.
+class _SavingsTree extends StatelessWidget {
+  const _SavingsTree();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = StoreScope.of(context);
+    final t = context.text;
+    final c = context.colors;
+    TextStyle small(Color color) => t.item.copyWith(fontSize: 14, height: 20 / 14, color: color);
+    final rest = s.savingsBalances[null] ?? 0;
+    return InkWell(
+      key: const Key('savings-section'),
+      onTap: () => openSavings(context),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+        child: TreeList(
+          items: [
+            for (final p in s.savingsParts)
+              TreeItem(
+                p.name,
+                color: (s.savingsBalances[p.id] ?? 0) < 0 ? c.over : null,
+                trailing: MoneyText(
+                  s.savingsBalances[p.id] ?? 0,
+                  style: small((s.savingsBalances[p.id] ?? 0) < 0 ? c.over : c.ink2),
+                ),
+              ),
+            if (rest < 0)
+              TreeItem(
+                'over-split by',
+                color: c.over,
+                trailing: MoneyText(-rest, style: small(c.over)),
+              )
+            else
+              TreeItem(
+                'not split yet',
+                color: c.ink3,
+                trailing: MoneyText(rest, style: small(c.ink3)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

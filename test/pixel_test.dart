@@ -29,9 +29,9 @@ void main() {
       PixelIcons.history, PixelIcons.settings, PixelIcons.eye,
       PixelIcons.eyeOff, PixelIcons.plus, PixelIcons.close,
       PixelIcons.chevronLeft, PixelIcons.chevronRight, PixelIcons.trash,
-      PixelIcons.calendar, PixelIcons.edit,
+      PixelIcons.calendar, PixelIcons.edit, PixelIcons.savings,
     ];
-    expect(all.length, 14);
+    expect(all.length, 15);
     for (final g in all) {
       expect(g.rows.length, 12);
       for (final r in g.rows) {

@@ -760,9 +760,12 @@ class AppStore extends ChangeNotifier {
     for (final r in rows) {
       final err = partNameError(r.name);
       if (err != null) throw ArgumentError(err);
-      if (r.amount < 0) throw ArgumentError('Amount can\u2019t be negative');
       if (r.id != null && !savingsParts.any((p) => p.id == r.id)) {
         throw ArgumentError('Unknown savings part');
+      }
+      // A part left below zero by a late edit may stay as it is.
+      if (r.amount < 0 && (r.id == null || r.amount != savingsBalances[r.id])) {
+        throw ArgumentError('Amount can\u2019t be negative');
       }
       sum += r.amount;
     }

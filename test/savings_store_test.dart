@@ -86,6 +86,23 @@ void main() {
     expect(store.savingsParts, isEmpty);
   });
 
+  test('split keeps a part that is below zero as it is', () async {
+    await seed();
+    await store.saveSplit([(id: null, name: 'Travel', amount: 100000)]);
+    final travel = store.savingsParts.single;
+    await store.takeSavings(amount: 100000, partId: travel.id, date: _today);
+    final first = store.savingsMoves.firstWhere((m) => m.kind.name == 'move');
+    await store.deleteSavingsMove(first.id);
+    expect(store.savingsBalances[travel.id], -100000);
+    await store.saveSplit([(id: travel.id, name: 'Trips', amount: -100000)]);
+    expect(store.savingsBalances[travel.id], -100000);
+    expect(store.savingsParts.single.name, 'Trips');
+    await expectLater(
+      store.saveSplit([(id: travel.id, name: 'Trips', amount: -1)]),
+      throwsArgumentError,
+    );
+  });
+
   test('delete a move', () async {
     await seed();
     final add = store.savingsMoves.firstWhere((m) => m.amount == 20000);
