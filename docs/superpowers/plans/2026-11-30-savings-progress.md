@@ -44,3 +44,10 @@ Task 4: Ruling: with no savings parts, "Put into savings" saves to not split yet
 Task 4: Ruling: the below-zero confirm for a settled save also fires when switching it to a different part (the old part loses the leftover) — cost if wrong: an extra confirm.
 Task 4: Ruling: "no card" widget tests pass before implementation by nature (negative assertions); the 9 positive tests were watched failing.
 Task 4: complete (commits 66b7cf6..dfc7591, tests: flutter test → 00:56 +192: All tests passed!)
+Task 5: Ruling: screenshots fix the clock to 27 Oct 2026 so the leftover card shows; added home-savings, savings and home-card-locked shots; checked dark/light home, savings, plan, entries and locked card by eye. SPEC.md is a future-version spec, so 0.8.0 behaviour is added as "As built (0.8.0)" notes in the Home/Savings rows, §7.3, §7.6, D6 and D7 rather than rewriting the planned design — cost if wrong: docs only.
+Task 5: complete (commits f0ad32d..e392f11, tests: flutter test → 00:56 +192: All tests passed!)
+Final review: self-review (no subagent dispatched: this session's operator rules say not to spawn agents unless the owner asks) over 601d8b8..e392f11, against code-reviewer.md and the plan's Review Focus 1-5 (each has a passing test). No Critical or Important findings.
+Final: minor (deferred): after tapping Change on the leftover card there is no "keep it" button; the owner re-taps a choice to close it.
+Final: minor (deferred): the split dialog's amount fields show real digits while amounts are hidden (same as the existing amount dialog).
+Final: minor (deferred): the card's "n days to go" only refreshes when the app returns to the foreground or data changes (existing refreshMonth pattern).
+Final: minor (deferred): _DisposeWith is duplicated in amount_editor.dart and savings.dart.
