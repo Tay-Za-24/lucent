@@ -35,3 +35,12 @@ Task 2: Ruling: hasSavings = history not empty (moves or a settled saved leftove
 Task 2: Ruling: store tests use AppStore directly with a mutable clock (like savings_store_test) instead of openApp widget tests — same behaviour, no widget needed — cost if wrong: none.
 Task 2: Ruling (pre-flight row T2 self): "Oct goal unaffected" asserts monthData(Oct).goalProgress.saved == 40000 (Oct net) and reached for a 30000 goal.
 Task 2: complete (commits 3224534..91a0ca9, tests: flutter test → 00:49 +172: All tests passed!)
+Task 3: Ruling: saveSplit accepts a negative amount for an existing part only when it equals the part's current balance (no-op); in the split dialog an existing part left empty keeps a below-zero balance, and "0" empties it — otherwise a late-edit negative part could never be renamed — cost if wrong: one extra store branch (tested: "split keeps a part that is below zero as it is").
+Task 3: Ruling: added test "deleting warns when a part goes below zero" (spec's delete confirm) and part picker is a Keycap Wrap (like the entry form categories) rather than ChoiceSegments — names can be long — cost if wrong: look only.
+Task 3: Ruling: Home Savings section title shows the total only once there are savings; Take out picks the part holding the most by default — cost if wrong: defaults only.
+Task 3: complete (commits 91a0ca9..66b7cf6, tests: flutter test → 00:48 +181: All tests passed!)
+Task 4: Ruling: card wording beyond the spec's quoted strings — save button is "Put into savings" (spec) not the plan's "Save"; locked save reads "Putting about {amount} into {part|savings}"; after phase without a choice reads "{Month}: {amount} left" + "Choose by 7 {Mon}, or it's discarded."; locked after-phase discard reads "{Month}: {amount} discarded" — cost if wrong: copy only.
+Task 4: Ruling: with no savings parts, "Put into savings" saves to not split yet without a picker dialog — nothing to pick — cost if wrong: one fewer tap.
+Task 4: Ruling: the below-zero confirm for a settled save also fires when switching it to a different part (the old part loses the leftover) — cost if wrong: an extra confirm.
+Task 4: Ruling: "no card" widget tests pass before implementation by nature (negative assertions); the 9 positive tests were watched failing.
+Task 4: complete (commits 66b7cf6..dfc7591, tests: flutter test → 00:56 +192: All tests passed!)
