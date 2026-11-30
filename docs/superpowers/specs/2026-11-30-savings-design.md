@@ -23,7 +23,11 @@ They said explicitly: **do not add leftovers to savings automatically.** "Automa
    - **Discard.** Nothing happens to the money.
 5. If no choice is made by the time the month ends, the card stays for 7 more days. After that, the leftover is **discarded**. The owner can still add it by hand with "Add money" and a note.
 6. **A take-out counts as money in** for its month, labelled "From savings". Spending what you took out therefore doesn't make the month look overspent. (Owner chose this over "take-out only lowers savings".)
-7. **Amounts follow reality.** A locked choice applies to whatever is actually left when the month ends, not the amount shown when it was locked. If the owner locks "carry over" with 50,000 left and then spends 10,000 more, 40,000 carries over. If they spend all of it, nothing carries. The owner confirmed this.
+7. **Add money never touches a month.** It is money from outside the monthly budget, such as a gift or extra money the owner decides to save. It is not counted as money out, and not as money in.
+   - The only way income reaches savings is the leftover choice.
+   - The starting amount, and adding back a discarded leftover by hand, are both plain Add money.
+   - (Owner's decision.)
+8. **Amounts follow reality.** A locked choice applies to whatever is actually left when the month ends, not the amount shown when it was locked. If the owner locks "carry over" with 50,000 left and then spends 10,000 more, 40,000 carries over. If they spend all of it, nothing carries. The owner confirmed this.
 
 ## Non-goals
 
