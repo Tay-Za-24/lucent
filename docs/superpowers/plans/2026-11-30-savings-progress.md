@@ -27,3 +27,11 @@ BASE T1: 960abff; implementer T1 agent a9caee1bfc75cd296 (sonnet)
 Ruling: execute inline in this session rather than subagent-driven — the owner did not ask for subagents and the handoff note's preference is advisory — cost if wrong: no per-task reviewer; one final review still runs.
 Ruling: commit trailers use this session's Claude-Session URL, not the plan's older one — the trailer identifies the session that wrote the commit — cost if wrong: cosmetic.
 Task 1: review of WIP 960abff..ad613c7: code matches the brief (tables, clock, add/take/split/delete, setDecimals, v4→v5, entry-form clock); only finding was an unused import in test/savings_store_test.dart (fixed). Kept the WIP commit (already pushed) rather than squashing.
+Task 1: complete (commits 960abff..3224534, tests: flutter test → 00:53 +150: All tests passed!)
+Task 2: Ruling: canChange(M) also requires M's last-7-days window to have opened (not only today < M+1 day 8) — the spec only offers the choice on the card, and a choice for a future month would otherwise be accepted — cost if wrong: a test or caller locking early gets ArgumentError.
+Task 2: Ruling: MonthPlan.goalProgress uses income rows only as its base and leftToSave − carriedIn as saved — mirrors the spec's goal rule for Home so Plan and Home agree — cost if wrong: Plan goal line differs from the plan's literal leftToSave.
+Task 2: Ruling: MoveItem.signedAmount is 0 for a move between parts (the total doesn't change); LeftoverItem is dated the 1st of the next month — cost if wrong: history sign display only.
+Task 2: Ruling: hasSavings = history not empty (moves or a settled saved leftover), not only "any move" — a saved leftover is savings — cost if wrong: Home shows the tree instead of "Set starting amount" after a first saved leftover, which is the intent.
+Task 2: Ruling: store tests use AppStore directly with a mutable clock (like savings_store_test) instead of openApp widget tests — same behaviour, no widget needed — cost if wrong: none.
+Task 2: Ruling (pre-flight row T2 self): "Oct goal unaffected" asserts monthData(Oct).goalProgress.saved == 40000 (Oct net) and reached for a 30000 goal.
+Task 2: complete (commits 3224534..91a0ca9, tests: flutter test → 00:49 +172: All tests passed!)
