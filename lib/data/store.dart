@@ -221,6 +221,7 @@ class AppStore extends ChangeNotifier {
   }
 
   Future<void> _loadMonth() async {
+    await _loadSavings();
     final d = await monthData(month);
     monthEntries = d.entries;
     limits = d.limits;
@@ -228,9 +229,11 @@ class AppStore extends ChangeNotifier {
     final r = await _resolve(monthKey(month));
     bases = r.bases;
     ownThisMonth = r.own.keys.toSet();
+    monthExtras = d.extras;
     final plan = await monthPlan(month);
-    expectedIn = plan.income.any((x) => x.amount != null) ? plan.expectedIn : null;
-    await _loadSavings();
+    expectedIn = plan.income.any((x) => x.amount != null) || (plan.carriedIn ?? 0) > 0
+        ? plan.expectedIn
+        : null;
     notifyListeners();
   }
 
@@ -257,6 +260,7 @@ class AppStore extends ChangeNotifier {
           if (e.value != null) e.key: e.value!,
       },
       goal,
+      book.extrasFor(m),
     );
   }
 
@@ -304,6 +308,14 @@ class AppStore extends ChangeNotifier {
     for (final r in b) {
       final k = r['month'] as String;
       byKey.putIfAbsent(k, () => MonthSummary(_parseMonthKey(k), 0, 0));
+    }
+    // Carry-overs and take-outs are money in too.
+    for (final m in book.monthsWithExtras) {
+      final k = monthKey(m);
+      if (k.compareTo(current) >= 0) continue;
+      final extra = book.extrasFor(m).fold(0, (s, x) => s + x.amount);
+      final old = byKey[k];
+      byKey[k] = MonthSummary(m, (old?.totalIn ?? 0) + extra, old?.totalOut ?? 0);
     }
     return byKey.values.toList()..sort((a, b) => b.month.compareTo(a.month));
   }
@@ -429,7 +441,17 @@ class AppStore extends ChangeNotifier {
           ),
     ];
     final g = await _goalFor(key);
-    return MonthPlan(DateTime(m.year, m.month), rowsFor(Kind.income), rowsFor(Kind.expense), g);
+    final prev = DateTime(m.year, m.month - 1);
+    final carry = book.choiceFor(prev)?.choice == LeftoverChoice.carry ? book.leftover(prev) : 0;
+    return MonthPlan(
+      DateTime(m.year, m.month),
+      rowsFor(Kind.income),
+      rowsFor(Kind.expense),
+      g,
+      carriedIn: carry > 0 ? carry : null,
+      carriedFrom: carry > 0 ? prev : null,
+      carriedFinal: carry > 0 && prev.isBefore(currentMonth),
+    );
   }
 
   /// The usual amount in effect for [month] (null if none).
@@ -600,19 +622,76 @@ class AppStore extends ChangeNotifier {
   /// All moves, newest first.
   List<SavingsMove> savingsMoves = [];
 
-  /// Balance per active part; key `null` = not split yet.
-  Map<String?, int> savingsBalances = {null: 0};
+  /// Every part, archived ones included (history still shows their names).
+  List<SavingsPart> allSavingsParts = [];
+
+  /// Balances, leftovers, extras, history and the card, worked out for today.
+  SavingsBook book = SavingsBook.compute(
+    entryTotals: const {},
+    moves: const [],
+    choices: const {},
+    parts: const [],
+    today: DateTime(2000),
+  );
+
+  /// Money in for [month] that isn't an entry (carried over, from savings).
+  List<ExtraIn> monthExtras = [];
+
+  /// Balance per active part; key `null` = not split yet. Includes the
+  /// leftovers of ended months that were saved.
+  Map<String?, int> get savingsBalances => book.balances;
 
   int get savingsTotal => savingsBalances.values.fold(0, (s, v) => s + v);
-  bool get hasSavings => savingsMoves.isNotEmpty;
+  bool get hasSavings => book.history.isNotEmpty;
+
+  LeftoverCard? get leftoverCard => book.card;
+  MonthChoice? choiceFor(DateTime month) => book.choiceFor(month);
 
   Future<void> _loadSavings() async {
-    final parts = await _db.query('savings_parts',
-        where: 'archived = 0', orderBy: 'position, created_at');
-    savingsParts = parts.map(SavingsPart.fromRow).toList();
+    final parts = await _db.query('savings_parts', orderBy: 'position, created_at');
+    allSavingsParts = parts.map(SavingsPart.fromRow).toList();
+    savingsParts = allSavingsParts.where((p) => !p.archived).toList();
     final moves = await _db.query('savings_moves', orderBy: 'date DESC, created_at DESC, rowid DESC');
     savingsMoves = moves.map(SavingsMove.fromRow).toList();
-    savingsBalances = savingsBalancesOf(savingsMoves, {for (final p in savingsParts) p.id});
+    final choices = await _db.query('month_choices');
+    final totals = await _db.rawQuery(
+      "SELECT substr(date, 1, 7) AS m, "
+      "SUM(CASE WHEN kind = 'income' THEN amount ELSE 0 END) AS inc, "
+      "SUM(CASE WHEN kind = 'expense' THEN amount ELSE 0 END) AS out "
+      'FROM entries GROUP BY m',
+    );
+    book = SavingsBook.compute(
+      entryTotals: {
+        for (final r in totals)
+          r['m'] as String: (inc: (r['inc'] as int?) ?? 0, out: (r['out'] as int?) ?? 0),
+      },
+      moves: savingsMoves,
+      choices: {for (final r in choices) r['month'] as String: MonthChoice.fromRow(r)},
+      parts: allSavingsParts,
+      today: today,
+    );
+  }
+
+  /// Locks what happens to [month]'s leftover. Throws once the choice can no
+  /// longer be made or changed (see [SavingsBook.canChange]).
+  Future<void> chooseLeftover(DateTime month, LeftoverChoice c, {String? partId}) async {
+    if (!book.canChange(month)) throw ArgumentError('This month\u2019s choice is fixed');
+    if (c == LeftoverChoice.save) {
+      _checkPart(partId);
+    } else {
+      partId = null;
+    }
+    final key = monthKey(month);
+    await _db.transaction((txn) async {
+      await txn.delete('month_choices', where: 'month = ?', whereArgs: [key]);
+      await txn.insert('month_choices', {
+        'month': key,
+        'choice': c.name,
+        'part_id': partId,
+        'chosen_at': DateTime.now().millisecondsSinceEpoch,
+      });
+    });
+    await _loadMonth();
   }
 
   Future<void> _insertMove(
@@ -738,7 +817,7 @@ class AppStore extends ChangeNotifier {
   }
 
   // ---------- Computed totals (never stored) ----------
-  MonthData get current => MonthData(month, monthEntries, limits, goal);
+  MonthData get current => MonthData(month, monthEntries, limits, goal, monthExtras);
   GoalProgress? get goalProgress => current.goalProgress;
   int get totalIn => current.totalIn;
   int get totalOut => current.totalOut;
@@ -749,20 +828,33 @@ class AppStore extends ChangeNotifier {
 
 /// One month's entries and limits, with totals computed on the fly.
 class MonthData {
-  MonthData(this.month, this.entries, this.limits, [this.goal]);
+  MonthData(this.month, this.entries, this.limits, [this.goal, this.extras = const []]);
   final DateTime month;
   final List<Entry> entries;
   final Map<String, int> limits;
   final SavingsGoal? goal;
 
-  /// Saved (= net) against the goal, or null when no goal applies.
+  /// Money in that isn't an entry: carried over and from savings.
+  final List<ExtraIn> extras;
+
+  /// Saved against the goal, or null when no goal applies. Carried-over money
+  /// doesn't count (it was already counted in the month it came from), and a
+  /// percentage goal is a share of income entries only.
   GoalProgress? get goalProgress {
     final g = goal;
-    return g == null ? null : GoalProgress(g, totalIn, net);
+    return g == null ? null : GoalProgress(g, entryIncome, net - carried);
   }
 
-  int get totalIn =>
+  /// Income entries only.
+  int get entryIncome =>
       entries.where((e) => e.kind == Kind.income).fold(0, (s, e) => s + e.amount);
+
+  /// Carried over from the month before.
+  int get carried =>
+      extras.where((x) => x.kind == ExtraKind.carried).fold(0, (s, x) => s + x.amount);
+
+  /// Income entries plus carried over and from savings.
+  int get totalIn => entryIncome + extras.fold(0, (s, x) => s + x.amount);
   int get totalOut =>
       entries.where((e) => e.kind == Kind.expense).fold(0, (s, e) => s + e.amount);
   int get net => totalIn - totalOut;

@@ -32,20 +32,38 @@ class PlanRow {
 }
 
 class MonthPlan {
-  MonthPlan(this.month, this.income, this.expense, this.goal);
+  MonthPlan(
+    this.month,
+    this.income,
+    this.expense,
+    this.goal, {
+    this.carriedIn,
+    this.carriedFrom,
+    this.carriedFinal = false,
+  });
   final DateTime month;
   final List<PlanRow> income;
   final List<PlanRow> expense;
   final SavingsGoal? goal;
 
+  /// Carried over from [carriedFrom] (the month before), when that month's
+  /// leftover is set to carry over and is above zero. Until [carriedFinal]
+  /// (the month before has ended) it is the leftover so far.
+  final int? carriedIn;
+  final DateTime? carriedFrom;
+  final bool carriedFinal;
+
   static int _sum(List<PlanRow> rows) => rows.fold(0, (s, r) => s + (r.amount ?? 0));
 
-  int get expectedIn => _sum(income);
+  /// Expected income rows only (the base of a percentage goal).
+  int get expectedIncome => _sum(income);
+  int get expectedIn => expectedIncome + (carriedIn ?? 0);
   int get plannedOut => _sum(expense);
   int get leftToSave => expectedIn - plannedOut;
 
+  /// Like the month's goal: carried-over money doesn't count towards it.
   GoalProgress? get goalProgress {
     final g = goal;
-    return g == null ? null : GoalProgress(g, expectedIn, leftToSave);
+    return g == null ? null : GoalProgress(g, expectedIncome, leftToSave - (carriedIn ?? 0));
   }
 }
