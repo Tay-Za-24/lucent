@@ -50,7 +50,7 @@ Future<void> _seed(AppStore s) async {
   final housing = await s.addCategory('Housing', Kind.expense, 2);
   final food = s.activeCategories(Kind.expense).firstWhere((c) => c.name == 'Food');
   final salary = s.activeCategories(Kind.income).firstWhere((c) => c.name == 'Salary');
-  final today = DateTime.now();
+  final today = s.today;
   Future<void> spend(Category c, int amount, String note) => s.saveEntry(
     kind: Kind.expense,
     amount: amount,
@@ -84,6 +84,14 @@ Future<void> _seed(AppStore s) async {
     parts: [(name: 'Rent', amount: 150000), (name: 'Electricity', amount: 30000)],
   );
   await s.setGoal(const SavingsGoal(GoalKind.amount, 200000));
+  // Savings: a starting amount split in two parts, and one take-out.
+  await s.addSavings(amount: 800000, date: DateTime(today.year, today.month, 1), note: 'Starting amount');
+  await s.saveSplit([
+    (id: null, name: 'Emergency', amount: 300000),
+    (id: null, name: 'Travel', amount: 200000),
+  ]);
+  final travel = s.savingsParts.firstWhere((p) => p.name == 'Travel');
+  await s.takeSavings(amount: 50000, partId: travel.id, date: today, note: 'Train tickets');
 }
 
 void main() {
@@ -110,7 +118,8 @@ void main() {
       databaseFactory = databaseFactoryFfiNoIsolate;
       await tester.runAsync(() => databaseFactory.deleteDatabase(inMemoryDatabasePath));
       final store = (await tester.runAsync(
-        () => AppStore.open(path: inMemoryDatabasePath),
+        // The last week of a month, so the leftover card shows.
+        () => AppStore.open(path: inMemoryDatabasePath, clock: () => DateTime(2026, 10, 27)),
       ))!;
       await tester.runAsync(
         () => store.setThemeMode(theme == 'dark' ? ThemeMode.dark : ThemeMode.light),
@@ -125,6 +134,16 @@ void main() {
       await tester.pumpAndSettle();
 
       await _shot(tester, '$theme-home');
+      await tester.ensureVisible(find.byKey(const Key('savings-section')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '$theme-home-savings');
+      await tapAndSettle(tester, find.byKey(const Key('savings-section')));
+      await _shot(tester, '$theme-savings');
+      await tapAndSettle(tester, find.byTooltip('Back'));
+      await tester.scrollUntilVisible(find.byKey(const Key('leftover-carry')), -200);
+      await tapAndSettle(tester, find.byKey(const Key('leftover-carry')));
+      await tester.drag(find.byType(ListView).first, const Offset(0, 2000));
+      await _shot(tester, '$theme-home-card-locked');
       await tapAndSettle(tester, nav('Entries'));
       await _shot(tester, '$theme-entries');
       await tapAndSettle(tester, nav('Budgets'));

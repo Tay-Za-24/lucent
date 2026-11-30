@@ -7,6 +7,8 @@
 - **Your own categories.** Nothing is filled in for you. When you first open the app, you create your own spending and income categories.
 - **Monthly budgets.** Set a limit per category and see what's left. Each month starts fresh on the 1st, and you can look back at any past month.
 - **Savings goals.** Money you put toward a goal shows as "Saved", separate from spending.
+- **Your savings.** Tell Lucent how much you have saved, and split it into parts like Emergency or Travel. Add money or take some out whenever you like. Money you take out counts as money in for that month.
+- **What's left at the end of the month.** In the last week of a month, Home asks what to do with the money left over: carry it into next month, put it into savings, or let it go. Nothing moves unless you choose. If you don't choose within a week after the month ends, it is let go.
 - **Repeating bills and income.** Enter rent or salary once and Lucent adds it for you each time. It reminds you the day before a bill is due.
 - **Simple reports.** Money in, out and saved each month, and where your spending went.
 
@@ -39,4 +41,4 @@
 Calm and simple. Light and dark modes, plain backgrounds, one Fluorite accent (mint in dark, deep teal in light), no gradients or heavy shadows. Numbers come first: big and clear, in Geist Mono, with Geist for reading text and Departure Mono for small pixel labels, and digits that line up neatly. Colors stay gentle, with no alarming reds and greens. Text grows with your phone's text-size setting.
 
 ## Not in version 1
-Sharing a budget with family, rolling unused money into next month, other languages, receipt photos, tags or payees, and app-store downloads. These may come later.
+Sharing a budget with family, other languages, receipt photos, tags or payees, and app-store downloads. These may come later.

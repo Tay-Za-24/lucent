@@ -42,7 +42,7 @@ v1 is distributed by direct install (APK, sideloaded IPA, unsigned Mac app, unsi
 - Multi-currency, exchange rates, or currency conversion.
 - Bank or card connections, statement import, receipt scanning or photos.
 - Payee, tags, split transactions, attachments.
-- Budget carry-over (rollover) and custom month start days.
+- Carrying unused money into category limits (rollover), and custom month start days. (Since 0.8.0 a month's leftover can be carried into the next month as money in; see D7.)
 - Multiple books in the UI, shared or family books, multi-user permissions (v2).
 - Continuous or automatic sync between devices (v2).
 - Biometric or PIN app lock.
@@ -83,11 +83,12 @@ v1 is distributed by direct install (APK, sideloaded IPA, unsigned Mac app, unsi
 | **Onboarding: Currency** | Symbol (free text ≤ 4 chars), decimal places 0–3, symbol before or after, digit grouping. A live example amount updates as you type. |
 | **Onboarding: Create categories** | See §4.1. Nothing is pre-created. The user must add at least one expense category and at least one income category before continuing. |
 | **Onboarding: Backups** | Short explanation that data can't be recovered without a backup; option to turn on auto-backup now (pick folder + passphrase) or later. Finish → Home. |
-| **Home** | Month switcher (current month by default; back to the first month with data). Hero figure: **Net** for the month. Beneath it a quiet row: **In · Out · Saved**. Top budget bars (spent / limit / left). "Due tomorrow" and "Upcoming (next 7 days)" recurring items. Goals snapshot. Backup reminder card when due (§10.4). "+" to add an entry. |
+| **Home** | Month switcher (current month by default; back to the first month with data). Hero figure: **Net** for the month. Beneath it a quiet row: **In · Out · Saved**. Top budget bars (spent / limit / left). "Due tomorrow" and "Upcoming (next 7 days)" recurring items. Goals snapshot. Backup reminder card when due (§10.4). "+" to add an entry. **As built (0.8.0):** a **leftover card** under the month title in the last 7 days of a month and the first 7 days after it (carry over / put into savings / discard; changeable until day 7 of the next month; shown only when the leftover is above zero), and a **Savings** section (total and a tree of parts) that opens the Savings screen, or "Set starting amount" when there are no savings yet. In counts "Carried over" and "From savings". |
+| **Savings (0.8.0)** | Total, parts with balances and "not split yet", Add money, Take out (not more than a part holds), Split (named parts like a category split; removing a part returns its money), and a history of every change and every saved leftover, newest first. Log rows can be deleted; the confirm says if a part would go below zero. |
 | **Transactions** | List grouped by day with daily totals. Filters: type, category, date range, text search in notes. Swipe to delete (with undo snackbar). |
 | **Add / Edit Transaction** | Expense/Income toggle, large amount entry (formats in minor units as you type), category list, date (defaults to today), note, "Repeat…" shortcut that creates a recurring rule. |
 | **Categories** | Separate expense and income lists; add, rename, change color, optional icon, reorder, archive (archived categories keep their history). The last active category of each kind can't be archived or deleted. |
-| **Budgets** | For the selected calendar month, each budgeted category shows limit, spent, left and a thin progress bar (color rules in `docs/design-system/`). Past months are read-only views showing the limits that applied then. No carry-over: every month starts clean on the 1st. |
+| **Budgets** | For the selected calendar month, each budgeted category shows limit, spent, left and a thin progress bar (color rules in `docs/design-system/`). Past months are read-only views showing the limits that applied then. Limits don't carry over: every month's limits start clean on the 1st (a carried-over leftover is money in, not budget). |
 | **Edit Budget** | Set or clear a category's monthly limit. The change applies from the current month onward; limits continue month to month until changed. |
 | **Savings Goals** | Rows with name, saved/target, % complete, and target date plus "needed per month" if a date is set. |
 | **Goal Detail** | Progress bar, list of contributions (withdrawals as negative amounts), add contribution, edit goal, mark completed or archive. |
@@ -235,6 +236,12 @@ Rules:
 - `import_log(id, source_device_id, source_kind(lan|file|restore), bundle_sha256, imported_at, counts_json)`: audit trail; warns if the same bundle is imported twice.
 - `sync_peers(peer_device_id, book_id, last_sent_seq, last_received_hlc)`: **created empty in v1**, used in v2.
 
+**As built (0.8.0, schema v5), savings and leftovers:**
+- `savings_parts(id, name, position, archived, created_at)`: names follow the budget-part rules (1–40 characters, trimmed). A removed part is archived, never deleted; its balance is first moved to "not split yet".
+- `savings_moves(id, date, kind add|take|move, amount > 0, from_part NULL, to_part NULL, note NULL, created_at)`: the savings log. A null part means "not split yet". The starting amount is an `add` with the note "Starting amount". Changing decimals rescales `amount` like other amounts.
+- `month_choices(month PK, choice carry|save|discard, part_id NULL, chosen_at)`: what to do with a month's leftover. No row means no choice; from day 8 of the next month that means discarded, and nothing is written.
+- Nothing derived is stored: balances are the log plus the leftovers of ended months set to `save` (into "not split yet" if the part was removed since); a carry-over is worked out from the month before.
+
 ### 7.4 Deterministic IDs
 - **Default book:** `UUIDv5(APP_NAMESPACE, "book:default")`.
 - **Generated recurring transactions:** `UUIDv5(APP_NAMESPACE, "<rule_id>:<occurrence_date>")`. Generation is idempotent on one device, across restores, and across devices in v2.
@@ -247,12 +254,13 @@ Rules:
 
 ### 7.6 Month totals (definitions)
 For calendar month M, counting only `status = posted`, non-deleted rows:
-- **In** = sum of income transactions dated in M.
+- **In** = sum of income transactions dated in M. **As built (0.8.0):** plus "Carried over from {M−1}" (when M−1 has ended with choice `carry` and its leftover is above zero) and "From savings" (take-outs dated in M).
+- **Leftover** (0.8.0) = In − Out for M, counting carry-overs and take-outs. Months are worked out in order, because a carry feeds the next month's leftover. A locked choice applies to the final leftover, so late edits change what was carried or saved.
 - **Out** = sum of expense transactions dated in M.
 - **Saved** = sum of goal contributions dated in M (withdrawals reduce it; it can be negative).
 - **Net** = In − Out − Saved.
 - **Budget spent** for a category = its expense transactions in M. Goal contributions never count toward budgets or Out.
-- **Left** = limit for M − spent. **No carry-over**: unused or overspent amounts don't affect M+1.
+- **Left** = limit for M − spent. Unused or overspent amounts never change M+1's limits.
 - History: every past month is browsable from the month switcher (back to the earliest month with any record). Past-month limits are shown as they were (read-only).
 
 ---
@@ -549,7 +557,7 @@ Property-based tests for recurrence (month ends, leap years, intervals) and for 
 - **Remaining conflicts** (the same author editing on two of their own devices, or shared objects like categories and budgets): **highest HLC wins** by default. For budgets and goals, the user is prompted if both sides changed since the last sync.
 - **Why v1 already fits:** UUID keys, `book_id` on every row, `author_id`, `origin_device_id`, HLC, `version`, tombstones, `change_log`, deterministic recurring and default-book IDs, `merged_into`, derived totals and an empty `sync_peers` table are all in v1. v2 adds logic, not a schema rewrite.
 
-**Later candidates:** budget carry-over (rollover), custom month start day (e.g. payday), receipt photos, payee / tags / split transactions, CSV export, localization (e.g. Burmese with Myanmar digits; strings are already in one `.arb` file), paid Apple Developer Program for longer-lived iOS installs, code signing for Windows and notarization for macOS, optional store distribution.
+**Later candidates:** carrying unused money into category limits (rollover), month-end reminders as phone notifications, custom month start day (e.g. payday), receipt photos, payee / tags / split transactions, CSV export, localization (e.g. Burmese with Myanmar digits; strings are already in one `.arb` file), paid Apple Developer Program for longer-lived iOS installs, code signing for Windows and notarization for macOS, optional store distribution.
 
 ---
 
@@ -562,8 +570,8 @@ Property-based tests for recurrence (month ends, leap years, intervals) and for 
 | D3 | Recurring default | Auto-post by default; "Ask me first" available per rule. | §4, §7.3, §8.1 |
 | D4 | Language | English only in v1; all strings in one `app_en.arb` file. | §11 |
 | D5 | Distribution | Direct install only, no app stores: APK (Android), sideloaded unsigned IPA via AltStore/SideStore/Xcode with a free Apple ID (7-day expiry, 3-app limit), ad-hoc signed Mac app (Gatekeeper "Open Anyway"), unsigned Windows installer (SmartScreen "Run anyway"). | §12.2 |
-| D6 | Savings | Contributions show as a separate **Saved** line, not spending. Net = In − Out − Saved. | §4 (Home), §7.6; look: `docs/design-system/` |
-| D7 | Carry-over | None in v1; each month starts clean. Carry-over listed as future. | §7.6, §13 |
+| D6 | Savings | Planned: contributions show as a separate **Saved** line, not spending. **As built (0.8.0):** savings are one pot with named parts, kept as a log. Add money never touches a month's In or Out; a take-out counts as money in ("From savings") for its month. The monthly goal still measures one month: saved = Net − carried over, and a percentage goal is a share of income entries only. | §4 (Home, Savings), §7.3, §7.6; look: `docs/design-system/` |
+| D7 | Carry-over | Limits never carry over. **Since 0.8.0** the owner chooses what happens to each month's leftover: carry over (money in next month), put into savings, or discard. Nothing moves without a choice; with no choice it is discarded 7 days after the month ends. | §4 (Home), §7.3, §7.6 |
 | D8 | Books | One hidden default book (deterministic ID) in v1; multiple books in v2. | §7.3, §7.4, §13 |
 | D9 | Security | **No biometric/PIN lock.** DB key held in the OS keystore/Keychain only; no DB passphrase. | §9.8, §10.2, §11 |
 | D10 | Backups | Monthly in-app backup reminder, plus optional auto-backup to a user-picked folder (stored auto-backup passphrase, rotation). | §10.4, §10.5 |
