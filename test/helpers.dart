@@ -6,15 +6,16 @@ import 'package:lucent/main.dart';
 import 'package:lucent/widgets/controls.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-/// Opens the app on a fresh in-memory database, phone-sized.
-Future<AppStore> openApp(WidgetTester tester) async {
+/// Opens the app on a fresh in-memory database, phone-sized. [now] fixes the
+/// store's clock.
+Future<AppStore> openApp(WidgetTester tester, {DateTime? now}) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.75;
   addTearDown(tester.view.reset);
   databaseFactory = databaseFactoryFfiNoIsolate;
   // Each test starts from an empty database (the in-memory one is cached).
   await tester.runAsync(() => databaseFactory.deleteDatabase(inMemoryDatabasePath));
-  final store = (await tester.runAsync(() => AppStore.open(path: inMemoryDatabasePath)))!;
+  final store = (await tester.runAsync(() => AppStore.open(path: inMemoryDatabasePath, clock: now == null ? null : () => now)))!;
   await tester.pumpWidget(LucentApp(store: store));
   return store;
 }

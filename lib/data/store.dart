@@ -6,6 +6,7 @@ import 'db.dart';
 import 'goal.dart';
 import 'models.dart';
 import 'plan.dart';
+import 'savings.dart';
 
 const _uuid = Uuid();
 
@@ -24,8 +25,20 @@ class BudgetLine {
 /// Holds app state in memory and writes every change to SQLite.
 /// Screens listen to it and rebuild when it changes.
 class AppStore extends ChangeNotifier {
-  AppStore._(this._db);
+  AppStore._(this._db, this.clock) {
+    final now = clock();
+    month = DateTime(now.year, now.month);
+  }
   final Database _db;
+
+  /// Where "now" comes from. Tests replace it to fix the date.
+  DateTime Function() clock;
+
+  /// Today's date (no time).
+  DateTime get today {
+    final n = clock();
+    return DateTime(n.year, n.month, n.day);
+  }
 
   // Settings
   bool onboarded = false;
@@ -43,7 +56,7 @@ class AppStore extends ChangeNotifier {
   Set<String> usedCategoryIds = {};
 
   /// First day of the month being viewed.
-  DateTime month = DateTime(DateTime.now().year, DateTime.now().month);
+  late DateTime month;
   List<Entry> monthEntries = [];
 
   /// categoryId -> limit (minor units) in effect for [month].
@@ -62,8 +75,8 @@ class AppStore extends ChangeNotifier {
   SavingsGoal? goal;
 
   /// [path] is only used by tests (e.g. an in-memory database).
-  static Future<AppStore> open({String? path}) async {
-    final s = AppStore._(await openLucentDb(path: path));
+  static Future<AppStore> open({String? path, DateTime Function()? clock}) async {
+    final s = AppStore._(await openLucentDb(path: path), clock ?? DateTime.now);
     await s._loadSettings();
     await s._loadCategories();
     await s._loadMonth();
@@ -109,6 +122,7 @@ class AppStore extends ChangeNotifier {
         await txn.rawUpdate('UPDATE entries SET amount = MAX(1, $sqlAmount)');
         await txn.rawUpdate('UPDATE budgets SET amount = $sqlAmount WHERE amount IS NOT NULL');
         await txn.rawUpdate('UPDATE budget_parts SET amount = MAX(1, $sqlAmount)');
+        await txn.rawUpdate('UPDATE savings_moves SET amount = MAX(1, $sqlAmount)');
         await txn.rawUpdate(
           "UPDATE savings_goals SET value = MAX(1, ${sqlAmount.replaceAll('amount', 'value')}) "
           "WHERE kind = 'amount'",
@@ -201,7 +215,7 @@ class AppStore extends ChangeNotifier {
   /// Called after changes and when the app comes back to the foreground, so a
   /// new month starts fresh on the 1st even if the app stayed open.
   Future<void> refreshMonth() async {
-    final now = DateTime.now();
+    final now = clock();
     month = DateTime(now.year, now.month);
     await _loadMonth();
   }
@@ -216,6 +230,7 @@ class AppStore extends ChangeNotifier {
     ownThisMonth = r.own.keys.toSet();
     final plan = await monthPlan(month);
     expectedIn = plan.income.any((x) => x.amount != null) ? plan.expectedIn : null;
+    await _loadSavings();
     notifyListeners();
   }
 
@@ -264,7 +279,7 @@ class AppStore extends ChangeNotifier {
   /// Past months (before the current one) that have entries or had a budget
   /// set, most recent first, with their totals.
   Future<List<MonthSummary>> pastMonths() async {
-    final now = DateTime.now();
+    final now = clock();
     final current = monthKey(DateTime(now.year, now.month));
     final rows = await _db.rawQuery(
       "SELECT substr(date, 1, 7) AS m, "
@@ -334,7 +349,7 @@ class AppStore extends ChangeNotifier {
   // ---------- Budgets & plan ----------
   /// First day of the current calendar month.
   DateTime get currentMonth {
-    final now = DateTime.now();
+    final now = clock();
     return DateTime(now.year, now.month);
   }
 
@@ -575,6 +590,150 @@ class AppStore extends ChangeNotifier {
         'value': g?.value ?? 0,
       });
     });
+    await _loadMonth();
+  }
+
+  // ---------- Savings ----------
+  /// Active parts, by position.
+  List<SavingsPart> savingsParts = [];
+
+  /// All moves, newest first.
+  List<SavingsMove> savingsMoves = [];
+
+  /// Balance per active part; key `null` = not split yet.
+  Map<String?, int> savingsBalances = {null: 0};
+
+  int get savingsTotal => savingsBalances.values.fold(0, (s, v) => s + v);
+  bool get hasSavings => savingsMoves.isNotEmpty;
+
+  Future<void> _loadSavings() async {
+    final parts = await _db.query('savings_parts',
+        where: 'archived = 0', orderBy: 'position, created_at');
+    savingsParts = parts.map(SavingsPart.fromRow).toList();
+    final moves = await _db.query('savings_moves', orderBy: 'date DESC, created_at DESC, rowid DESC');
+    savingsMoves = moves.map(SavingsMove.fromRow).toList();
+    savingsBalances = savingsBalancesOf(savingsMoves, {for (final p in savingsParts) p.id});
+  }
+
+  Future<void> _insertMove(
+    DatabaseExecutor db, {
+    required MoveKind kind,
+    required int amount,
+    String? from,
+    String? to,
+    required DateTime date,
+    String? note,
+  }) {
+    final n = note?.trim();
+    return db.insert('savings_moves', {
+      'id': _uuid.v4(),
+      'date': dateKey(date),
+      'kind': kind.name,
+      'amount': amount,
+      'from_part': from,
+      'to_part': to,
+      'note': (n == null || n.isEmpty) ? null : n,
+      'created_at': DateTime.now().millisecondsSinceEpoch,
+    });
+  }
+
+  void _checkPart(String? partId) {
+    if (partId != null && !savingsParts.any((p) => p.id == partId)) {
+      throw ArgumentError('Unknown savings part');
+    }
+  }
+
+  /// Puts money into savings (into [partId], or not split yet). Never
+  /// changes a month's In or Out.
+  Future<void> addSavings({
+    required int amount,
+    String? partId,
+    required DateTime date,
+    String? note,
+  }) async {
+    if (amount <= 0) throw ArgumentError('Amount must be above zero');
+    _checkPart(partId);
+    await _insertMove(_db, kind: MoveKind.add, amount: amount, to: partId, date: date, note: note);
+    await _loadMonth();
+  }
+
+  /// Takes money out of savings. Throws if [partId] holds less than [amount].
+  Future<void> takeSavings({
+    required int amount,
+    String? partId,
+    required DateTime date,
+    String? note,
+  }) async {
+    if (amount <= 0) throw ArgumentError('Amount must be above zero');
+    _checkPart(partId);
+    if (amount > (savingsBalances[partId] ?? 0)) {
+      throw ArgumentError('More than the savings hold');
+    }
+    await _insertMove(_db, kind: MoveKind.take, amount: amount, from: partId, date: date, note: note);
+    await _loadMonth();
+  }
+
+  /// Saves the split: creates, renames and orders parts, moves money between
+  /// each part and "not split yet" (dated [today]), and archives parts that
+  /// are missing from [rows] after returning their balance.
+  Future<void> saveSplit(List<SplitRow> rows) async {
+    var sum = 0;
+    for (final r in rows) {
+      final err = partNameError(r.name);
+      if (err != null) throw ArgumentError(err);
+      if (r.amount < 0) throw ArgumentError('Amount can\u2019t be negative');
+      if (r.id != null && !savingsParts.any((p) => p.id == r.id)) {
+        throw ArgumentError('Unknown savings part');
+      }
+      sum += r.amount;
+    }
+    // Over-split is only refused when it grows; shrinking it is always fine.
+    final oldSum = savingsParts.fold(0, (s, p) => s + (savingsBalances[p.id] ?? 0));
+    if (sum > savingsTotal && sum > oldSum) {
+      throw ArgumentError('More than the savings hold');
+    }
+    final day = today;
+    await _db.transaction((txn) async {
+      final keep = {for (final r in rows) if (r.id != null) r.id!};
+      for (final p in savingsParts.where((p) => !keep.contains(p.id))) {
+        final bal = savingsBalances[p.id] ?? 0;
+        if (bal > 0) {
+          await _insertMove(txn, kind: MoveKind.move, amount: bal, from: p.id, date: day);
+        }
+        await txn.update('savings_parts', {'archived': 1}, where: 'id = ?', whereArgs: [p.id]);
+      }
+      for (var i = 0; i < rows.length; i++) {
+        final r = rows[i];
+        final name = r.name.trim();
+        var id = r.id;
+        var old = 0;
+        if (id == null) {
+          id = _uuid.v4();
+          await txn.insert('savings_parts', {
+            'id': id,
+            'name': name,
+            'position': i,
+            'archived': 0,
+            'created_at': DateTime.now().millisecondsSinceEpoch,
+          });
+        } else {
+          old = savingsBalances[id] ?? 0;
+          await txn.update('savings_parts', {'name': name, 'position': i},
+              where: 'id = ?', whereArgs: [id]);
+        }
+        final delta = r.amount - old;
+        if (delta > 0) {
+          await _insertMove(txn, kind: MoveKind.move, amount: delta, to: id, date: day);
+        } else if (delta < 0) {
+          await _insertMove(txn, kind: MoveKind.move, amount: -delta, from: id, date: day);
+        }
+      }
+    });
+    await _loadMonth();
+  }
+
+  Future<void> deleteSavingsMove(String id) async {
+    await _db.delete('savings_moves', where: 'id = ?', whereArgs: [id]);
     await _loadMonth();
   }
 

@@ -72,7 +72,7 @@ void main() {
     final past = await s.pastMonths();
     expect(past.map((x) => x.month), [m(-2)]);
     final db = await openLucentDb(path: p);
-    expect(await db.getVersion(), 4);
+    expect(await db.getVersion(), dbVersion);
     await db.close();
     await dir.delete(recursive: true);
   });

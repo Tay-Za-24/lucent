@@ -6,7 +6,8 @@ import 'package:sqflite/sqflite.dart';
 ///  2: 0.3.0 adds savings_goals
 ///  3: budgets gain a scope (base = usual amount, month = own amount)
 ///  4: budget_parts (a named split of a budget amount)
-const dbVersion = 4;
+///  5: savings log (savings_parts, savings_moves) and month_choices
+const dbVersion = 5;
 
 /// Opens (and on first run creates) the local SQLite database file.
 /// Older files are upgraded step by step, keeping all existing data.
@@ -24,11 +25,13 @@ Future<Database> openLucentDb({String? path, int version = dbVersion}) async {
         await _createBudgetsV3(db);
       }
       if (v >= 4) await _createPartsV4(db);
+      if (v >= 5) await _createSavingsV5(db);
     },
     onUpgrade: (db, from, to) async {
       if (from < 2 && to >= 2) await _createV2(db);
       if (from < 3 && to >= 3) await _upgradeV3(db);
       if (from < 4 && to >= 4) await _createPartsV4(db);
+      if (from < 5 && to >= 5) await _createSavingsV5(db);
     },
   );
 }
@@ -71,6 +74,38 @@ Future<void> _createPartsV4(DatabaseExecutor db) async {
     position INTEGER NOT NULL
   )''');
   await db.execute('CREATE INDEX idx_budget_parts_budget ON budget_parts(budget_id)');
+}
+
+/// v5: the savings log. Balances are derived from `savings_moves`; parts are
+/// named pieces of the total. `month_choices` records what the owner chose to
+/// do with a month's leftover.
+Future<void> _createSavingsV5(DatabaseExecutor db) async {
+  await db.execute('''
+  CREATE TABLE savings_parts (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    archived INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+  )''');
+  await db.execute('''
+  CREATE TABLE savings_moves (
+    id TEXT PRIMARY KEY,
+    date TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('add','take','move')),
+    amount INTEGER NOT NULL CHECK (amount > 0),
+    from_part TEXT REFERENCES savings_parts(id),
+    to_part TEXT REFERENCES savings_parts(id),
+    note TEXT,
+    created_at INTEGER NOT NULL
+  )''');
+  await db.execute('''
+  CREATE TABLE month_choices (
+    month TEXT PRIMARY KEY,
+    choice TEXT NOT NULL CHECK (choice IN ('carry','save','discard')),
+    part_id TEXT REFERENCES savings_parts(id),
+    chosen_at INTEGER NOT NULL
+  )''');
 }
 
 /// Old rows keep their meaning: they become base rows.

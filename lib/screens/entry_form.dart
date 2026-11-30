@@ -34,7 +34,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   void initState() {
     super.initState();
     final e = widget.entry;
-    final now = DateTime.now();
+    final now = StoreScope.read(context).today;
     _kind = e?.kind ?? Kind.expense;
     _date = e?.date ?? DateTime(now.year, now.month, now.day);
     _categoryId = e?.categoryId ?? _onlyCategory(_kind);
@@ -129,7 +129,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       return;
     }
     if (!mounted) return;
-    final now = DateTime.now();
+    final now = StoreScope.read(context).today;
     if (_date.year != now.year || _date.month != now.month) {
       // Past months are only visible in History.
       ScaffoldMessenger.of(context).showSnackBar(
@@ -157,7 +157,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   }
 
   DateTime _latestDate() {
-    final now = DateTime.now();
+    final now = StoreScope.read(context).today;
     final end = DateTime(now.year, now.month + 1, 0);
     return _date.isAfter(end) ? _date : end;
   }

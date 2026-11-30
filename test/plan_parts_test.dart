@@ -68,7 +68,7 @@ void main() {
     Future<int?> lim(int n) async => (await s.monthData(m(n))).limits['c1'];
     expect([for (final n in [-1, 0, 1, 2, 4]) await lim(n)], [1000, 1000, 500, 3000, 3000]);
     final db = await openLucentDb(path: p);
-    expect(await db.getVersion(), 4);
+    expect(await db.getVersion(), dbVersion);
     expect((await db.rawQuery('SELECT COUNT(*) AS n FROM budget_parts')).first['n'], 0);
     expect(
       await db.rawQuery(
