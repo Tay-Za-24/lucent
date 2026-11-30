@@ -191,12 +191,12 @@ class _MonthDetailScreenState extends State<MonthDetailScreen> {
                   ],
                   if (lines.isNotEmpty) const Hairline(indent: 0),
                   const SectionTitle('Entries'),
-                  if (d.entries.isEmpty)
+                  if (d.entries.isEmpty && d.extras.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                       child: Text('No entries this month.', style: t.caption),
                     ),
-                  ...entryDayGroups(context, d.entries, readOnly: true),
+                  ...entryDayGroups(context, d.entries, readOnly: true, extras: d.extras),
                 ],
               ),
             ),

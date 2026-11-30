@@ -152,20 +152,55 @@ class _PlanScreenState extends State<PlanScreen> {
       ],
     );
 
-    Widget section(String title, List<PlanRow> rows, String empty) => Column(
+    Widget section(String title, List<PlanRow> rows, String empty, [Widget? extra]) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionTitle(title),
-        if (rows.isEmpty)
+        if (rows.isEmpty && extra == null)
           EmptyState(empty)
         else ...[
           for (var i = 0; i < rows.length; i++) ...[
             if (i > 0) const Hairline(indent: 0),
             row(rows[i]),
           ],
+          if (extra != null) ...[
+            if (rows.isNotEmpty) const Hairline(indent: 0),
+            extra,
+          ],
         ],
       ],
     );
+
+    // Not a category: the month before's leftover, set to carry over.
+    Widget? carried(MonthPlan p) {
+      final amount = p.carriedIn;
+      if (amount == null || p.carriedFrom == null) return null;
+      return Padding(
+        key: const Key('plan-carried-in'),
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: PixelIcon(PixelIcons.savings, size: 12, color: c.ink3),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Carried over from ${DateFormat('MMMM').format(p.carriedFrom!)}',
+                style: t.item,
+              ),
+            ),
+            const SizedBox(width: 12),
+            MaskedText(
+              '${p.carriedFinal ? '' : 'about '}${fmt(amount)}',
+              style: t.bodyAmount,
+            ),
+          ],
+        ),
+      );
+    }
 
     Widget total(String label, Widget value) => Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -289,7 +324,7 @@ class _PlanScreenState extends State<PlanScreen> {
               ),
             ),
             if (plan != null) ...[
-              section('Income', plan.income, 'No income categories yet.'),
+              section('Income', plan.income, 'No income categories yet.', carried(plan)),
               section('Expenses', plan.expense, 'No expense categories yet.'),
               totals(plan),
             ],

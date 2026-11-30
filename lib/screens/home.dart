@@ -5,6 +5,7 @@ import '../widgets/common.dart';
 import '../widgets/controls.dart';
 import '../widgets/pixel.dart';
 import 'goal_editor.dart';
+import 'leftover_card.dart';
 import 'savings.dart';
 
 /// Month overview: Net (large), In and Out, then budget progress.
@@ -38,6 +39,7 @@ class HomeScreen extends StatelessWidget {
             ),
           ],
         ),
+        if (s.leftoverCard case final card?) LeftoverCardView(card: card),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
           child: const LabelText('Net'),
