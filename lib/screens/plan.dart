@@ -65,7 +65,8 @@ class _PlanScreenState extends State<PlanScreen> {
       month: _month!,
       amount: r.amount,
       own: r.own,
-      defaultUsual: false,
+      // Open on the row's current choice, so switching it is a change.
+      defaultUsual: !r.own && r.amount != null,
     );
     if (mounted) _load();
   }

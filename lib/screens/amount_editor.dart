@@ -120,11 +120,12 @@ Future<void> showAmountEditor(
                 return;
               }
             }
-            if (!usual &&
-                !own &&
+            if (usual == defaultUsual &&
                 v == amount &&
                 listEquals(parts, initialParts)) {
-              // Nothing changed: don't turn the usual amount into this month's own.
+              // Nothing changed, not even the choice: write nothing, so an
+              // idle Save neither pins the usual amount to this month nor
+              // replaces later changes.
               if (ctx.mounted) Navigator.pop(ctx);
               return;
             }

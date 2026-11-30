@@ -153,6 +153,7 @@ void main() {
       final next = nextOf(store);
       await openPlan(tester);
       await tapAndSettle(tester, find.text('Food'));
+      await tapAndSettle(tester, find.byKey(const Key('only-month')));
       await enter(tester, 'part-amount-0', '60000');
       await tapAndSettle(tester, find.widgetWithText(LucentButton, 'Save'));
       final row = await foodRow(tester, store, next);

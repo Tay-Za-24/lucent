@@ -139,6 +139,50 @@ void main() {
     expect(tag('THIS MONTH'), findsNothing);
   });
 
+  testWidgets('a usual amount can be turned back into this month only', (
+    tester,
+  ) async {
+    final store = await openApp(tester);
+    await onboard(tester);
+    final food = store.categories.firstWhere((c) => c.name == 'Food');
+    final salary = store.categories.firstWhere((c) => c.name == 'Salary');
+    await openPlan(tester);
+
+    Finder tag(String name, String t) =>
+        find.descendant(of: planRow(name), matching: find.text(t));
+
+    for (final name in ['Food', 'Salary']) {
+      await tapAndSettle(tester, find.text(name));
+      await tester.enterText(find.byKey(const Key('amount-field')), '5000');
+      await tapAndSettle(tester, find.byKey(const Key('usual-from')));
+      await tapAndSettle(tester, find.widgetWithText(LucentButton, 'Save'));
+      expect(tag(name, 'USUAL'), findsOneWidget);
+
+      // The dialog opens on the row's current choice: Usual.
+      await tapAndSettle(tester, find.text(name));
+      expect(
+        tester
+            .widget<ChoiceSegments<bool>>(find.byType(ChoiceSegments<bool>))
+            .value,
+        isTrue,
+      );
+      await tapAndSettle(tester, find.byKey(const Key('only-month')));
+      await tapAndSettle(tester, find.widgetWithText(LucentButton, 'Save'));
+      expect(tag(name, 'THIS MONTH'), findsOneWidget);
+      expect(tag(name, 'USUAL'), findsNothing);
+    }
+
+    final cur = store.currentMonth;
+    final next = DateTime(cur.year, cur.month + 1);
+    final plan = (await tester.runAsync(() => store.monthPlan(next)))!;
+    for (final r in [...plan.income, ...plan.expense]) {
+      if (r.category.id == food.id || r.category.id == salary.id) {
+        expect(r.own, isTrue);
+        expect(r.amount, 5000);
+      }
+    }
+  });
+
   testWidgets('percent goal without income', (tester) async {
     final store = await openApp(tester);
     await onboard(tester);
